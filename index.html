@@ -48,7 +48,7 @@ body{
   height:100%;
 }
 
-.hero, .work, .plans, .finale{
+.hero, .work, .finale{
   position:relative;
   z-index:1; /* above the sky */
   min-height:100svh;
@@ -321,7 +321,17 @@ h2{
 
 /* ---------- free plans ---------- */
 
-.plans{ gap:3.4rem; }
+.plans{ display:flex; flex-direction:column; align-items:center; gap:3.4rem; width:100%; }
+.path{ width:100%; }
+.path[hidden]{ display:none; }
+.path-switch{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:0.7rem;
+  padding-inline:16px;
+}
+.path-switch .picker-chip{ width:auto; text-align:center; padding:0.8rem 1.4rem; border-radius:999px; }
 .plans-picker{
   max-width:40rem;
   padding-inline:16px;
@@ -573,72 +583,79 @@ h2{
     <p class="lede">putting AI to work on real problems for business &amp; people.</p>
   </div>
 
-  <div class="gallery-viewport">
-    <div class="gallery">
-      <article class="site-card">
-        <a class="site-image" href="https://auto-showroom-psi.vercel.app" target="_blank" rel="noopener" aria-label="Open the Auto Showroom website">
-          <img src="assets/auto-showroom.jpg" alt="Auto Showroom website preview" width="960" height="600" loading="lazy">
-        </a>
-        <div class="kind">Website · Car sales</div>
-        <h3>A car seller without a business card.</h3>
-        <p>Now buyers find him, see the price, and message him directly.</p>
-      </article>
-      <article class="site-card">
-        <a class="site-image" href="https://stanwood.vercel.app" target="_blank" rel="noopener" aria-label="Open the Stan Wood website">
-          <img src="assets/stan-wood.jpg" alt="Stan Wood website preview" width="960" height="600" loading="lazy">
-        </a>
-        <div class="kind">Website · Craft shop</div>
-        <h3>Hand-carved icons, hard to sell in an Instagram post.</h3>
-        <p>Now one page shows the craft, the price, and takes the order.</p>
-      </article>
-      <article class="site-card">
-        <a class="site-image" href="https://bober-barbershop.vercel.app" target="_blank" rel="noopener" aria-label="Open the Bober Barbershop website">
-          <img src="assets/bober-barbershop.jpg" alt="Bober Barbershop website preview" width="960" height="600" loading="lazy">
-        </a>
-        <div class="kind">Booking site · Barbershop</div>
-        <h3>A barbershop that only took bookings by phone.</h3>
-        <p>Now clients book online in a minute and come back for the beaver's 15% off.</p>
-      </article>
+  <div class="path-switch" role="group" aria-label="Who are you?">
+    <button class="picker-chip" type="button" data-path="plans" aria-pressed="false">I'm a speaker</button>
+    <button class="picker-chip" type="button" data-path="business" aria-pressed="false">I'm a business that needs AI</button>
+  </div>
+
+  <div class="plans path" id="plans" hidden>
+    <div class="plans-picker" id="plansPicker">
+      <p class="ladder">Pick your problem</p>
+    </div>
+    <div class="plans-intro">
+      <h2 class="swap" id="plansHead"></h2>
+      <p class="subhead swap" id="plansSub"></p>
+    </div>
+    <div class="plans-grid">
+      <div class="problem-list" id="pickerList"></div>
+      <div class="cover-col">
+        <div class="cover-wrap">
+          <!-- one cover, same design for every plan: only its content changes with the list above -->
+          <div class="cover" id="cover">
+            <span class="cover-top">Expert Practical Plan</span>
+            <span class="cover-words" id="coverWords">
+              <span class="cover-title" id="coverTitle"></span>
+              <span class="cover-sub" id="coverSub"></span>
+            </span>
+            <!-- steps up to a microphone: the same drawing on every plan -->
+            <svg class="cover-art" id="coverArt" viewBox="0 0 300 190" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path class="steps" pathLength="1" d="M14 176 H72 V148 H122 V120 H172 V92 H222 V64 H290"/>
+              <g class="mic">
+                <path pathLength="1" d="M248 64 H272 M260 64 V34"/>
+                <rect pathLength="1" x="254" y="12" width="12" height="20" rx="6" transform="rotate(28 260 22)"/>
+              </g>
+            </svg>
+            <span class="cover-foot">BRAVOV<span class="slash">\</span>C</span>
+          </div>
+        </div>
+        <form class="plans-form" id="plansForm">
+          <input type="hidden" name="plan" id="plansPlanField">
+          <input type="email" name="email" required placeholder="Your email" autocomplete="email" aria-label="Your email">
+          <button class="cta" type="submit">Send me the plan</button>
+        </form>
+        <p class="plans-note" id="plansNote" role="status"></p>
+      </div>
     </div>
   </div>
-</section>
 
-<section class="plans" id="plans">
-  <div class="plans-picker" id="plansPicker">
-    <p class="ladder">Pick your problem</p>
-  </div>
-  <div class="plans-intro">
-    <h2 class="swap" id="plansHead"></h2>
-    <p class="subhead swap" id="plansSub"></p>
-  </div>
-  <div class="plans-grid">
-    <div class="problem-list" id="pickerList"></div>
-    <div class="cover-col">
-      <div class="cover-wrap">
-        <!-- one cover, same design for every plan: only its content changes with the list above -->
-        <div class="cover" id="cover">
-          <span class="cover-top">Expert Practical Plan</span>
-          <span class="cover-words" id="coverWords">
-            <span class="cover-title" id="coverTitle"></span>
-            <span class="cover-sub" id="coverSub"></span>
-          </span>
-          <!-- steps up to a microphone: the same drawing on every plan -->
-          <svg class="cover-art" id="coverArt" viewBox="0 0 300 190" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path class="steps" pathLength="1" d="M14 176 H72 V148 H122 V120 H172 V92 H222 V64 H290"/>
-            <g class="mic">
-              <path pathLength="1" d="M248 64 H272 M260 64 V34"/>
-              <rect pathLength="1" x="254" y="12" width="12" height="20" rx="6" transform="rotate(28 260 22)"/>
-            </g>
-          </svg>
-          <span class="cover-foot">BRAVOV<span class="slash">\</span>C</span>
-        </div>
+  <div class="path" id="business" hidden>
+    <div class="gallery-viewport">
+      <div class="gallery">
+        <article class="site-card">
+          <a class="site-image" href="https://auto-showroom-psi.vercel.app" target="_blank" rel="noopener" aria-label="Open the Auto Showroom website">
+            <img src="assets/auto-showroom.jpg" alt="Auto Showroom website preview" width="960" height="600" loading="lazy">
+          </a>
+          <div class="kind">Website · Car sales</div>
+          <h3>A car seller without a business card.</h3>
+          <p>Now buyers find him, see the price, and message him directly.</p>
+        </article>
+        <article class="site-card">
+          <a class="site-image" href="https://stanwood.vercel.app" target="_blank" rel="noopener" aria-label="Open the Stan Wood website">
+            <img src="assets/stan-wood.jpg" alt="Stan Wood website preview" width="960" height="600" loading="lazy">
+          </a>
+          <div class="kind">Website · Craft shop</div>
+          <h3>Hand-carved icons, hard to sell in an Instagram post.</h3>
+          <p>Now one page shows the craft, the price, and takes the order.</p>
+        </article>
+        <article class="site-card">
+          <a class="site-image" href="https://bober-barbershop.vercel.app" target="_blank" rel="noopener" aria-label="Open the Bober Barbershop website">
+            <img src="assets/bober-barbershop.jpg" alt="Bober Barbershop website preview" width="960" height="600" loading="lazy">
+          </a>
+          <div class="kind">Booking site · Barbershop</div>
+          <h3>A barbershop that only took bookings by phone.</h3>
+          <p>Now clients book online in a minute and come back for the beaver's 15% off.</p>
+        </article>
       </div>
-      <form class="plans-form" id="plansForm">
-        <input type="hidden" name="plan" id="plansPlanField">
-        <input type="email" name="email" required placeholder="Your email" autocomplete="email" aria-label="Your email">
-        <button class="cta" type="submit">Send me the plan</button>
-      </form>
-      <p class="plans-note" id="plansNote" role="status"></p>
     </div>
   </div>
 </section>
@@ -663,6 +680,20 @@ h2{
   var canvas = document.getElementById("sky");
   var ctx = canvas.getContext("2d");
   var reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+  var pathButtons = document.querySelectorAll(".path-switch .picker-chip");
+  function showPath(id){
+    Array.prototype.forEach.call(pathButtons, function(btn){
+      var on = btn.getAttribute("data-path") === id;
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+      document.getElementById(btn.getAttribute("data-path")).hidden = !on;
+    });
+  }
+  Array.prototype.forEach.call(pathButtons, function(btn){
+    btn.addEventListener("click", function(){ showPath(btn.getAttribute("data-path")); });
+  });
+  if (location.hash === "#plans") showPath("plans");
 
   var aboutMore = document.getElementById("aboutMore");
   var readMore = document.getElementById("readMore");
