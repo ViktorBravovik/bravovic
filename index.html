@@ -179,12 +179,14 @@ h2{
   flex-direction:column;
   gap:1rem;
 }
-.about-inner .subhead:first-child{ margin-top:1rem; }
+.about-inner .subhead:first-child{ margin-top:1.8rem; }
 .read-more{
   position:absolute;
   top:100%;
   right:0;
   line-height:1.2;
+  white-space:nowrap;
+  text-align-last:justify;
   appearance:none;
   background:none;
   border:0;
@@ -323,6 +325,7 @@ h2{
 
 .plans{ display:flex; flex-direction:column; align-items:center; gap:3.4rem; width:100%; }
 .path{ width:100%; }
+#business:not([hidden]){ display:flex; flex-direction:column; align-items:center; gap:2.2rem; }
 .path[hidden]{ display:none; }
 .path-switch{
   display:flex;
@@ -331,7 +334,27 @@ h2{
   gap:0.7rem;
   padding-inline:16px;
 }
-.path-switch .picker-chip{ width:auto; text-align:center; padding:0.8rem 1.4rem; border-radius:999px; }
+.path-ask{
+  flex-basis:100%;
+  margin:0 0 0.3rem;
+  text-align:center;
+  font-size:0.95rem;
+  color:var(--fg);
+}
+.path-switch .picker-chip{
+  width:auto;
+  min-width:14rem;
+  text-align:center;
+  padding:0.85rem 1.5rem;
+  border-radius:16px;
+  display:flex;
+  flex-direction:column;
+  gap:0.2rem;
+}
+.chip-title{ font-size:1rem; font-weight:600; color:var(--fg); }
+.chip-hint{ font-size:0.8rem; font-weight:400; }
+.path-switch .picker-chip.active{ box-shadow:0 0 28px rgba(233,182,92,0.45), 0 0 0 1px var(--accent); }
+.path-switch .picker-chip.active .chip-title{ color:#121318; }
 .plans-picker{
   max-width:40rem;
   padding-inline:16px;
@@ -561,7 +584,7 @@ h2{
   <div class="content">
     <h1>Curiosity is the beginning of everything.</h1>
     <div class="about">
-      <p class="subhead">I'm Viktor, good to meet you. Tell me what's slowing you down (lack of personal skills, emails, websites, apps, etc.) and I'll help you. Peace ✌️</p>
+      <p class="subhead">I'm Viktor, good to meet you. Tell me what's slowing you down (lack of personal skills, emails, websites, apps, etc.) and I'll help you. <span class="peace" id="peace">Peace.</span></p>
       <div class="about-more" id="aboutMore">
         <div class="about-inner">
           <p class="subhead">For 4+ years I've worked with AI every day, and I help people use it in their life and business.</p>
@@ -583,9 +606,16 @@ h2{
     <p class="lede">putting AI to work on real problems for business &amp; people.</p>
   </div>
 
-  <div class="path-switch" role="group" aria-label="Who are you?">
-    <button class="picker-chip" type="button" data-path="plans" aria-pressed="false">I'm a speaker</button>
-    <button class="picker-chip" type="button" data-path="business" aria-pressed="false">I'm a business that needs AI</button>
+  <div class="path-switch" role="group" aria-label="What brings you here?">
+    <p class="path-ask">What brings you here?</p>
+    <button class="picker-chip" type="button" data-path="plans" aria-pressed="false">
+      <span class="chip-title">I want to speak better</span>
+      <span class="chip-hint">Get a free practical plan</span>
+    </button>
+    <button class="picker-chip" type="button" data-path="business" aria-pressed="false">
+      <span class="chip-title">My business needs AI</span>
+      <span class="chip-hint">See the websites I've built</span>
+    </button>
   </div>
 
   <div class="plans path" id="plans" hidden>
@@ -657,6 +687,7 @@ h2{
         </article>
       </div>
     </div>
+    <a class="cta" href="https://ig.me/m/bravoviktorrr" target="_blank" rel="noopener">Get your free landing page</a>
   </div>
 </section>
 
@@ -693,14 +724,35 @@ h2{
   Array.prototype.forEach.call(pathButtons, function(btn){
     btn.addEventListener("click", function(){ showPath(btn.getAttribute("data-path")); });
   });
-  if (location.hash === "#plans") showPath("plans");
+  showPath(location.hash === "#websites" ? "business" : "plans");
 
   var aboutMore = document.getElementById("aboutMore");
   var readMore = document.getElementById("readMore");
+  var peace = document.getElementById("peace");
+  var aboutBox = document.querySelector(".about");
+  // from where "Peace." starts to the right edge of the text; ends flush with the text when it is wider than "Peace."
+  function placeReadMore(){
+    var box = aboutBox.getBoundingClientRect();
+    var p = peace.getBoundingClientRect();
+    var range = document.createRange();
+    range.selectNodeContents(peace.parentNode.firstChild);
+    var right = p.right;
+    Array.prototype.forEach.call(range.getClientRects(), function(r){ right = Math.max(right, r.right); });
+    readMore.style.width = "";
+    var width = Math.max(right - p.left, readMore.scrollWidth);
+    readMore.style.top = (p.bottom - box.top) + "px";
+    readMore.style.left = (right - width - box.left) + "px";
+    readMore.style.right = "auto";
+    readMore.style.width = width + "px";
+  }
+  placeReadMore();
+  window.addEventListener("resize", placeReadMore);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeReadMore);
   readMore.addEventListener("click", function(){
     var open = aboutMore.classList.toggle("open");
     readMore.setAttribute("aria-expanded", open ? "true" : "false");
     readMore.textContent = open ? "Read less" : "Read more";
+    placeReadMore();
   });
 
   /* ---------- the sky ---------- */
@@ -806,7 +858,7 @@ h2{
     { id: "camera",
       title: "Speak clearly on camera",
       line: "Open, cut, and finish on the point.",
-      head: "Oh, this one is huge!",
+      head: "Get this plan for free.",
       story: "I started articulating my thoughts way more clearly after I applied these steps." },
     { id: "messages",
       title: "Write messages people answer",
