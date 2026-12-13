@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="intro">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Expert Practical Plans · Bravovic</title>
@@ -132,16 +132,6 @@ h1{
 .cta:active{ transform:translateY(0); }
 .cta:focus-visible{ outline:2px solid var(--accent); outline-offset:3px; }
 
-.ladder{
-  margin:0 0 1rem;
-  padding-left:0.32em; /* balances the trailing letter-spacing so it stays centred */
-  font-size:0.78rem;
-  font-weight:600;
-  letter-spacing:0.32em;
-  text-transform:uppercase;
-  color:var(--accent);
-}
-
 .plans{ display:flex; flex-direction:column; align-items:center; gap:3rem; width:100%; margin-block:auto; }
 
 .plans-intro{
@@ -150,7 +140,6 @@ h1{
   text-align:center;
 }
 .plans-intro h1{ min-height:1.2em; }
-.plans-intro .subhead{ min-height:4.8em; margin-inline:auto; }
 .plans-grid{
   width:100%;
   max-width:60rem;
@@ -291,7 +280,7 @@ h1{
   color:var(--fg);
 }
 .cover-foot .slash{ color:var(--accent); font-weight:500; }
-/* the headline and story beside the cover change with the plan */
+/* the headline above the cover changes with the plan */
 .swap{ transition:opacity .35s ease; }
 .swap.out{ opacity:0; }
 @media (prefers-reduced-motion: reduce){
@@ -318,6 +307,71 @@ h1{
 .cover.enter-cover      { animation:cover-enter  .5s ease forwards; }
 .cover-foot.enter-brand { animation:brand-slide  .45s ease forwards; }
 .plans-intro.enter-text { animation:text-fade    .55s ease forwards; }
+
+/* the opening: an empty sky and one star to click; the page waits behind it */
+html.intro, html.intro body{ overflow:hidden; }
+html.intro .page, html.intro .foot{ opacity:0; pointer-events:none; }
+.intro-gate{
+  position:fixed;
+  inset:0;
+  z-index:10;
+  pointer-events:none;
+}
+.intro-star{
+  position:absolute;
+  left:50%;
+  top:50%;
+  width:14px;
+  height:14px;
+  margin:-7px 0 0 -7px;
+  padding:0;
+  border:0;
+  border-radius:50%;
+  background:radial-gradient(circle, #fff 0 35%, rgba(255,236,200,0.85) 55%, rgba(233,182,92,0) 72%);
+  box-shadow:0 0 18px 6px rgba(233,182,92,0.55), 0 0 60px 16px rgba(233,182,92,0.22);
+  cursor:pointer;
+  pointer-events:auto;
+  animation:star-pulse 2.4s ease-in-out infinite;
+  will-change:transform, opacity;
+}
+.intro-star:focus-visible{ outline:2px solid var(--accent); outline-offset:10px; }
+.intro-star::after{ /* a wider tap area than the star itself */
+  content:"";
+  position:absolute;
+  inset:-26px;
+  border-radius:50%;
+}
+@keyframes star-pulse{
+  0%,100%{ transform:scale(1); }
+  50%{ transform:scale(1.35); }
+}
+.intro-cta{
+  position:absolute;
+  left:50%;
+  top:calc(50% + 44px);
+  transform:translateX(-50%);
+  white-space:nowrap;
+  font-size:0.8rem;
+  font-weight:600;
+  letter-spacing:0.28em;
+  text-transform:uppercase;
+  color:var(--muted);
+  animation:cta-in 1.2s ease .5s both;
+  transition:opacity .5s ease;
+}
+@keyframes cta-in{ from{ opacity:0; } to{ opacity:1; } }
+.intro-gate.go .intro-cta{ opacity:0; animation:none; }
+.intro-gate.go .intro-star{
+  animation:none;
+  pointer-events:none;
+  /* the long fly-in: the star rushes toward you for three seconds */
+  transform:scale(95);
+  opacity:0;
+  transition:transform 3s cubic-bezier(.5,0,.9,.55), opacity .5s ease 2.5s;
+}
+@media (prefers-reduced-motion: reduce){
+  .intro-gate{ display:none; }
+}
 .plans-form{
   width:100%;
   max-width:340px;
@@ -374,6 +428,11 @@ h1{
 
 <canvas id="sky" aria-hidden="true"></canvas>
 
+<div class="intro-gate" id="introGate">
+  <button class="intro-star" id="introStar" type="button" aria-label="Enter"></button>
+  <div class="intro-cta">Click on this star</div>
+</div>
+
 <main class="page">
   <a class="logo" href="/" aria-label="Bravovic home">
     <img src="assets/viktor.jpg" alt="" width="42" height="42">
@@ -382,9 +441,7 @@ h1{
 
   <section class="plans" id="plans">
     <div class="plans-intro">
-      <p class="ladder">Free practical plan</p>
       <h1 class="swap" id="plansHead"></h1>
-      <p class="subhead swap" id="plansSub"></p>
     </div>
     <div class="plans-grid">
       <div class="problem-list" id="pickerList"></div>
@@ -429,32 +486,28 @@ h1{
 
   /* ---------- the plan cover ----------
      One cover design, several plans. Picking a topic in the list above swaps
-     the cover's title/line, the headline and story beside it, and the
+     the cover's title/line, the headline beside it, and the
      plan id carried along with the signup form — nothing turns on its own. */
   var PLANS = [
     { id: "camera",
       title: "Speak clearly on camera",
       line: "Open, cut, and finish on the point.",
-      head: "Learn only what matters.",
-      story: "I started articulating my thoughts way more clearly after I applied these steps." },
+      head: "Learn only what matters." },
     { id: "messages",
       title: "Write messages people answer",
       line: "One ask, the right length, a first line that gets opened.",
       head: "This one saved my inbox.",
-      story: "Draft: your own story of how you came to this plan goes here.",
       draft: true },
     { id: "calls",
       title: "Run a call without rambling",
       line: "A clear start, one decision, a short follow-up.",
       head: "My calls got twice as short.",
-      story: "Draft: your own story of how you came to this plan goes here.",
       draft: true }
   ].filter(function(p){ return !p.draft; }); // drafts stay off the page until their text is real
   var coverWords = document.getElementById("coverWords");
   var coverTitle = document.getElementById("coverTitle");
   var coverSub = document.getElementById("coverSub");
   var plansHead = document.getElementById("plansHead");
-  var plansSub = document.getElementById("plansSub");
   var plansPlanField = document.getElementById("plansPlanField");
   var pickerList = document.getElementById("pickerList");
   var coverAt = 0;
@@ -462,7 +515,6 @@ h1{
     coverTitle.textContent = PLANS[i].title;
     coverSub.textContent = PLANS[i].line;
     plansHead.textContent = PLANS[i].head;
-    plansSub.textContent = PLANS[i].story;
     plansPlanField.value = PLANS[i].id;
   }
   function markPickerActive(){
@@ -478,12 +530,10 @@ h1{
     markPickerActive();
     coverWords.classList.add("fold");
     plansHead.classList.add("out");
-    plansSub.classList.add("out");
     setTimeout(function(){
       fillPlan(i);
       coverWords.classList.remove("fold");
       plansHead.classList.remove("out");
-      plansSub.classList.remove("out");
     }, reduceMotion ? 0 : 400);
   }
   fillPlan(0);
@@ -504,42 +554,55 @@ h1{
     document.querySelector(".plans-grid").classList.add("single");
   }
 
-  /* entrance animation: outline → art draws → BRAVOVIC → intro text */
+  /* entrance, after the fly-in: headline → book outline → art draws → BRAVOVIC */
   var coverArt = document.getElementById("coverArt");
   var coverEl   = document.getElementById("cover");
   var coverFoot = coverEl.querySelector(".cover-foot");
   var plansIntro = document.querySelector(".plans-intro");
+  var gate = document.getElementById("introGate");
+  var root = document.documentElement;
 
-  if (reduceMotion) {
-    coverArt.classList.add("drawn");
-  } else {
-    /* hide before first paint */
-    coverEl.style.opacity = "0";
-    coverFoot.style.opacity = "0";
-    plansIntro.style.opacity = "0";
-
-    /* phase 1 – cover outline fades + scales in */
-    setTimeout(function(){
-      coverEl.style.opacity = "";
-      coverEl.classList.add("enter-cover");
-    }, 80);
-
-    /* phase 2 – SVG steps & mic draw */
-    setTimeout(function(){
+  function runEntrance(){
+    root.classList.remove("intro");
+    if (reduceMotion){
       coverArt.classList.add("drawn");
-    }, 480);
-
-    /* phase 3 – BRAVOVIC slides from left */
-    setTimeout(function(){
-      coverFoot.style.opacity = "";
-      coverFoot.classList.add("enter-brand");
-    }, 1350);
-
-    /* phase 4 – headline + subheadline fade in */
+      return;
+    }
     setTimeout(function(){
       plansIntro.style.opacity = "";
       plansIntro.classList.add("enter-text");
-    }, 1750);
+    }, 80);
+    setTimeout(function(){
+      coverEl.style.opacity = "";
+      coverEl.classList.add("enter-cover");
+    }, 700);
+    setTimeout(function(){
+      coverArt.classList.add("drawn");
+    }, 1100);
+    setTimeout(function(){
+      coverFoot.style.opacity = "";
+      coverFoot.classList.add("enter-brand");
+    }, 1950);
+  }
+
+  if (reduceMotion){
+    runEntrance();
+  } else {
+    /* everything on the page stays hidden until the star is clicked */
+    coverEl.style.opacity = "0";
+    coverFoot.style.opacity = "0";
+    plansIntro.style.opacity = "0";
+    var entered = false;
+    document.getElementById("introStar").addEventListener("click", function(){
+      if (entered) return;
+      entered = true;
+      gate.classList.add("go");
+      if (window.skyFlyIn) window.skyFlyIn(3000, 1.1);
+      setTimeout(function(){
+        gate.style.display = "none";
+        runEntrance();
+      }, 2900);
+    });
   }
 
   /* ---------- free plans form ----------

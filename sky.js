@@ -10,6 +10,7 @@
   var stars = [];
   var skyW = 0, skyH = 0; // the size of the window the stars were scattered for
   var flight = 0;         // how far the page has flown into the sky (follows scroll)
+  var boost = 0;          // extra flight from a fly-in, on top of scrolling
   var mouse = { x: 0, y: 0, active: false };
   var parallax = { x: 0, y: 0 };
   var startTime = performance.now();
@@ -69,7 +70,7 @@
     parallax.y += (ty - parallax.y) * 0.04;
 
     // one screen of scrolling carries a star about a fifth of the way along its loop
-    var target = reduceMotion ? 0 : window.scrollY / Math.max(1, H) * 0.2;
+    var target = reduceMotion ? 0 : window.scrollY / Math.max(1, H) * 0.2 + boost;
     flight += (target - flight) * 0.1;
 
     ctx.clearRect(0, 0, W, H);
@@ -94,6 +95,17 @@
     }
     requestAnimationFrame(draw);
   }
+
+  /* a long rush toward the centre of the sky: window.skyFlyIn(ms, amount) */
+  window.skyFlyIn = function(ms, amount){
+    if (reduceMotion) return;
+    var from = performance.now();
+    (function step(now){
+      var k = Math.min(1, (now - from) / ms);
+      boost = amount * k * k * (3 - 2 * k);
+      if (k < 1) requestAnimationFrame(step);
+    })(from);
+  };
 
   window.addEventListener("mousemove", function(e){
     mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true;
