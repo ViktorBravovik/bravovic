@@ -317,23 +317,27 @@ html.intro .page, html.intro .foot{ opacity:0; pointer-events:none; }
   z-index:10;
   pointer-events:none;
 }
+.intro-star, .top-star{
+  width:14px;
+  height:14px;
+  border-radius:50%;
+  background:radial-gradient(circle, #fff 0 35%, rgba(255,236,200,0.85) 55%, rgba(233,182,92,0) 72%);
+  box-shadow:0 0 18px 6px rgba(233,182,92,0.55), 0 0 60px 16px rgba(233,182,92,0.22);
+  animation:star-pulse 2.4s ease-in-out infinite;
+}
 .intro-star{
   position:absolute;
   left:50%;
   top:50%;
-  width:14px;
-  height:14px;
   margin:-7px 0 0 -7px;
   padding:0;
   border:0;
-  border-radius:50%;
-  background:radial-gradient(circle, #fff 0 35%, rgba(255,236,200,0.85) 55%, rgba(233,182,92,0) 72%);
-  box-shadow:0 0 18px 6px rgba(233,182,92,0.55), 0 0 60px 16px rgba(233,182,92,0.22);
   cursor:pointer;
   pointer-events:auto;
-  animation:star-pulse 2.4s ease-in-out infinite;
-  will-change:transform, opacity;
+  will-change:transform;
 }
+/* the star stays on the page, between the logo and the headline */
+.top-star{ flex:none; margin-bottom:-1.7rem; }
 .intro-star:focus-visible{ outline:2px solid var(--accent); outline-offset:10px; }
 .intro-star::after{ /* a wider tap area than the star itself */
   content:"";
@@ -361,16 +365,10 @@ html.intro .page, html.intro .foot{ opacity:0; pointer-events:none; }
 }
 @keyframes cta-in{ from{ opacity:0; } to{ opacity:1; } }
 .intro-gate.go .intro-cta{ opacity:0; animation:none; }
-.intro-gate.go .intro-star{
-  animation:none;
-  pointer-events:none;
-  /* the long fly-in: the star rushes toward you for three seconds */
-  transform:scale(95);
-  opacity:0;
-  transition:transform 3s cubic-bezier(.5,0,.9,.55), opacity .5s ease 2.5s;
-}
+.intro-gate.go .intro-star{ animation:none; pointer-events:none; }
 @media (prefers-reduced-motion: reduce){
   .intro-gate{ display:none; }
+  .top-star{ animation:none; }
 }
 .plans-form{
   width:100%;
@@ -440,6 +438,7 @@ html.intro .page, html.intro .foot{ opacity:0; pointer-events:none; }
   </a>
 
   <section class="plans" id="plans">
+    <div class="top-star" id="topStar" aria-hidden="true"></div>
     <div class="plans-intro">
       <h1 class="swap" id="plansHead"></h1>
     </div>
@@ -554,13 +553,18 @@ html.intro .page, html.intro .foot{ opacity:0; pointer-events:none; }
     document.querySelector(".plans-grid").classList.add("single");
   }
 
-  /* entrance, after the fly-in: headline → book outline → art draws → BRAVOVIC */
+  /* the fly-in ends with the star settled between the logo and the headline,
+     then: logo + headline → book outline → art draws → BRAVOVIC */
   var coverArt = document.getElementById("coverArt");
   var coverEl   = document.getElementById("cover");
   var coverFoot = coverEl.querySelector(".cover-foot");
   var plansIntro = document.querySelector(".plans-intro");
+  var logoEl = document.querySelector(".logo");
+  var topStar = document.getElementById("topStar");
   var gate = document.getElementById("introGate");
+  var introStar = document.getElementById("introStar");
   var root = document.documentElement;
+  var FLY_MS = 3000;
 
   function runEntrance(){
     root.classList.remove("intro");
@@ -568,10 +572,10 @@ html.intro .page, html.intro .foot{ opacity:0; pointer-events:none; }
       coverArt.classList.add("drawn");
       return;
     }
-    setTimeout(function(){
-      plansIntro.style.opacity = "";
-      plansIntro.classList.add("enter-text");
-    }, 80);
+    [logoEl, plansIntro].forEach(function(el){
+      el.style.opacity = "";
+      el.classList.add("enter-text");
+    });
     setTimeout(function(){
       coverEl.style.opacity = "";
       coverEl.classList.add("enter-cover");
@@ -589,19 +593,30 @@ html.intro .page, html.intro .foot{ opacity:0; pointer-events:none; }
     runEntrance();
   } else {
     /* everything on the page stays hidden until the star is clicked */
+    logoEl.style.opacity = "0";
     coverEl.style.opacity = "0";
     coverFoot.style.opacity = "0";
     plansIntro.style.opacity = "0";
     var entered = false;
-    document.getElementById("introStar").addEventListener("click", function(){
+    introStar.addEventListener("click", function(){
       if (entered) return;
       entered = true;
       gate.classList.add("go");
-      if (window.skyFlyIn) window.skyFlyIn(3000, 1.1);
+      // the star drifts up from the middle of the sky to its place on the page,
+      // swelling as it nears and settling back as we pass it
+      var slot = topStar.getBoundingClientRect();
+      var dx = slot.left + slot.width / 2 - window.innerWidth / 2;
+      var dy = slot.top + slot.height / 2 - window.innerHeight / 2;
+      introStar.animate([
+        { transform: "translate(0,0) scale(1)" },
+        { transform: "translate(" + dx * 0.55 + "px," + dy * 0.55 + "px) scale(2.2)", offset: 0.55 },
+        { transform: "translate(" + dx + "px," + dy + "px) scale(1)" }
+      ], { duration: FLY_MS, easing: "cubic-bezier(.45,0,.25,1)", fill: "forwards" });
+      if (window.skyFlyIn) window.skyFlyIn(FLY_MS, 1.1);
       setTimeout(function(){
         gate.style.display = "none";
         runEntrance();
-      }, 2900);
+      }, FLY_MS);
     });
   }
 
