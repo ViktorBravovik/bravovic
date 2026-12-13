@@ -235,16 +235,15 @@ h1{
 .cover.bare{ border-color:transparent; }
 .cover.bare::before{ opacity:0; }
 .cover-outline{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; transition:opacity .5s ease; }
-.cover-outline rect{
+.cover-outline path{
   fill:none;
   stroke:rgba(233,182,92,0.6);
   stroke-width:1;
-  vector-effect:non-scaling-stroke;
   stroke-dasharray:1;
   stroke-dashoffset:1;
   transition:stroke-dashoffset .8s ease-in-out;
 }
-.cover-outline.drawn rect{ stroke-dashoffset:0; }
+.cover-outline.drawn path{ stroke-dashoffset:0; }
 .cover-outline.done{ opacity:0; }
 .cover-top{
   font-size:0.58rem;
@@ -481,7 +480,7 @@ html.intro .logo, html.intro .plans-intro, html.intro .plans-grid, html.intro .f
         <div class="cover-wrap">
           <!-- one cover, same design for every plan: only its content changes with the list -->
           <div class="cover" id="cover">
-            <svg class="cover-outline" id="coverOutline" viewBox="0 0 300 400" aria-hidden="true"><rect pathLength="1" x="0.5" y="0.5" width="299" height="399" rx="13"/></svg>
+            <svg class="cover-outline" id="coverOutline" viewBox="0 0 300 400" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M13.5 0.5 H286.5 A13 13 0 0 1 299.5 13.5 V386.5 A13 13 0 0 1 286.5 399.5 H13.5 A13 13 0 0 1 0.5 386.5 V13.5 A13 13 0 0 1 13.5 0.5 Z"/></svg>
             <span class="cover-top">Expert Practical Plan</span>
             <span class="cover-words" id="coverWords">
               <span class="cover-title" id="coverTitle"></span>
@@ -593,7 +592,6 @@ html.intro .logo, html.intro .plans-intro, html.intro .plans-grid, html.intro .f
   var coverArt = document.getElementById("coverArt");
   var coverEl   = document.getElementById("cover");
   var coverFoot = coverEl.querySelector(".cover-foot");
-  var plansIntro = document.querySelector(".plans-intro");
   var plansGrid = document.querySelector(".plans-grid");
   var logoEl = document.querySelector(".logo");
   var topStar = document.getElementById("topStar");
@@ -616,10 +614,10 @@ html.intro .logo, html.intro .plans-intro, html.intro .plans-grid, html.intro .f
   var coverTop = coverEl.querySelector(".cover-top");
   var plansForm0 = document.getElementById("plansForm");
 
-  /* The reveal reads as one machine assembling itself, in the order a thing
-     actually comes to exist, and it sells in that order too: the promise
-     (headline), then the proof (the book building itself), then the ask
-     (the form) at the moment the book is finished. */
+  /* The reveal reads as one machine assembling itself. The book builds first,
+     with nothing competing for the eye, and the headline lands last as the
+     line that sums it up — a title card, not a label. A clear beat separates
+     the finished book from it, so it gets read, and another before the ask. */
   function runEntrance(){
     root.classList.remove("intro");
     pageEl.style.transform = "";
@@ -631,34 +629,35 @@ html.intro .logo, html.intro .plans-intro, html.intro .plans-grid, html.intro .f
       coverOutline.classList.add("drawn", "done");
       return;
     }
-    // the promise, framing the star we just flew to
+    // who this is, so the eye has an anchor while the book is drawn
     fadeIn(logoEl);
-    fadeIn(plansIntro);
-    // the frame draws itself, like a blueprint
+    // one unbroken line draws the frame
     setTimeout(function(){
       plansGrid.style.opacity = "";
       coverEl.style.opacity = "";
       coverOutline.classList.add("drawn");
-    }, 300);
+    }, 200);
     // it turns solid: surface, real border, and the star up to full strength
     setTimeout(function(){
       coverEl.classList.remove("bare");
       coverOutline.classList.add("done");
       topStar.classList.add("big");
-    }, 1100);
-    // what it says, then the method drawn inside it
+    }, 1000);
+    // what it says, then the method drawn inside it, then its signature
     setTimeout(function(){
       settle(coverTop, 0);
       settle(coverTitle, 110);
       settle(coverSub, 220);
-    }, 1200);
-    setTimeout(function(){ coverArt.classList.add("drawn"); }, 1400);
-    // signed, and then the ask, as the book finishes
+    }, 1100);
+    setTimeout(function(){ coverArt.classList.add("drawn"); }, 1300);
     setTimeout(function(){
       coverFoot.style.opacity = "";
       coverFoot.classList.add("enter-brand");
-    }, 1950);
-    setTimeout(function(){ fadeIn(plansForm0); }, 2300);
+    }, 1850);
+    // the book is finished and still; only now the closing line
+    setTimeout(function(){ settle(plansHead, 0); }, 2500);
+    // and a beat later, the ask
+    setTimeout(function(){ fadeIn(plansForm0); }, 3050);
   }
 
   var CAM_FAR = 3.4; // how many times further out the camera starts
@@ -685,7 +684,7 @@ html.intro .logo, html.intro .plans-intro, html.intro .plans-grid, html.intro .f
     runEntrance();
   } else {
     /* everything but the star stays hidden until it is clicked */
-    [logoEl, plansIntro, plansGrid, coverEl, coverFoot, coverTop, coverTitle, coverSub, plansForm0].forEach(function(el){ el.style.opacity = "0"; });
+    [logoEl, plansHead, plansGrid, coverEl, coverFoot, coverTop, coverTitle, coverSub, plansForm0].forEach(function(el){ el.style.opacity = "0"; });
     coverEl.classList.add("bare");
 
     /* pull the camera back, pivoting on the star so it keeps its place */
