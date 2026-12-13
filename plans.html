@@ -333,6 +333,17 @@ h1{
 .cover-foot.enter-brand { animation:brand-slide  .45s ease forwards; }
 .enter-text               { animation:text-fade    .55s ease forwards; }
 
+/* the cover's words do not switch on: they drift up out of blur into focus,
+   each line a beat behind the one above it, the way the camera just did */
+@keyframes ink-settle{
+  from{ opacity:0; transform:translateY(10px); filter:blur(8px); }
+  to  { opacity:1; transform:translateY(0);    filter:blur(0); }
+}
+.ink{ animation:ink-settle .8s cubic-bezier(.22,.68,.3,1) both; }
+@media (prefers-reduced-motion: reduce){
+  .ink{ animation:none; }
+}
+
 /* the opening: the camera sits far out in the sky and flies in to the star */
 html.intro, html.intro body{ overflow:hidden; }
 html.intro .logo, html.intro .plans-intro, html.intro .plans-grid, html.intro .foot{ opacity:0; pointer-events:none; }
@@ -596,9 +607,13 @@ html.intro .logo, html.intro .plans-intro, html.intro .plans-grid, html.intro .f
     el.style.opacity = "";
     el.classList.add("enter-text");
   }
+  function settle(el, delay){
+    el.style.opacity = "";
+    el.style.animationDelay = delay + "ms";
+    el.classList.add("ink");
+  }
   var coverOutline = document.getElementById("coverOutline");
   var coverTop = coverEl.querySelector(".cover-top");
-  var coverWordsEl = document.getElementById("coverWords");
   var plansForm0 = document.getElementById("plansForm");
 
   /* The reveal reads as one machine assembling itself, in the order a thing
@@ -632,7 +647,11 @@ html.intro .logo, html.intro .plans-intro, html.intro .plans-grid, html.intro .f
       topStar.classList.add("big");
     }, 1100);
     // what it says, then the method drawn inside it
-    setTimeout(function(){ fadeIn(coverTop); fadeIn(coverWordsEl); }, 1250);
+    setTimeout(function(){
+      settle(coverTop, 0);
+      settle(coverTitle, 110);
+      settle(coverSub, 220);
+    }, 1200);
     setTimeout(function(){ coverArt.classList.add("drawn"); }, 1400);
     // signed, and then the ask, as the book finishes
     setTimeout(function(){
@@ -666,7 +685,7 @@ html.intro .logo, html.intro .plans-intro, html.intro .plans-grid, html.intro .f
     runEntrance();
   } else {
     /* everything but the star stays hidden until it is clicked */
-    [logoEl, plansIntro, plansGrid, coverEl, coverFoot, coverTop, coverWordsEl, plansForm0].forEach(function(el){ el.style.opacity = "0"; });
+    [logoEl, plansIntro, plansGrid, coverEl, coverFoot, coverTop, coverTitle, coverSub, plansForm0].forEach(function(el){ el.style.opacity = "0"; });
     coverEl.classList.add("bare");
 
     /* pull the camera back, pivoting on the star so it keeps its place */
