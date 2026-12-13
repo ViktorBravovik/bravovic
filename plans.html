@@ -333,17 +333,19 @@ h1{
 .cover-foot.enter-brand { animation:brand-slide  .45s ease forwards; }
 .enter-text               { animation:text-fade    .55s ease forwards; }
 
-/* the opening: an empty sky, one star at the top to click; the page waits behind it */
+/* the opening: the camera sits far out in the sky and flies in to the star */
 html.intro, html.intro body{ overflow:hidden; }
 html.intro .logo, html.intro .plans-intro, html.intro .plans-grid, html.intro .foot{ opacity:0; pointer-events:none; }
+/* the camera. The whole page is the scene; scaling it around the star is the
+   dolly in, so the star only grows because we are getting closer to it. */
+.page{ will-change:transform; }
+
 /* the star holds its place between the logo and the headline from the very start */
 .star-slot{ position:relative; flex:none; width:14px; height:14px; margin-bottom:-1.7rem; }
 .top-star{
   display:block;
   width:14px;
   height:14px;
-  padding:0;
-  border:0;
   border-radius:50%;
   background:radial-gradient(circle, #fff 0 35%, rgba(255,236,200,0.85) 55%, rgba(233,182,92,0) 72%);
   box-shadow:0 0 18px 6px rgba(233,182,92,0.55), 0 0 60px 16px rgba(233,182,92,0.22);
@@ -351,27 +353,30 @@ html.intro .logo, html.intro .plans-intro, html.intro .plans-grid, html.intro .f
   /* half size with just the headline, full size once the book is on the page */
   scale:0.5;
   transition:scale .9s ease;
-  cursor:pointer;
 }
-.top-star.far{ scale:0.15; }
-.top-star.zoom{ transition:scale 3s cubic-bezier(.55,0,.7,1); }
-.top-star.big{ scale:1; transition:scale .9s ease; }
-.top-star:disabled{ cursor:default; }
-.top-star:focus-visible{ outline:2px solid var(--accent); outline-offset:10px; }
-.top-star::after{ /* a wider tap area than the star itself */
-  content:"";
-  position:absolute;
-  inset:-40px;
-  border-radius:50%;
-}
+.top-star.big{ scale:1; }
 @keyframes star-pulse{
   0%,100%{ transform:scale(1); }
   50%{ transform:scale(1.35); }
 }
+
+/* what the visitor clicks, and its label: both stand still in front of the
+   camera, so they keep their size while the scene is far away */
+.intro-hit{
+  position:fixed;
+  width:92px;
+  height:92px;
+  margin:-46px 0 0 -46px;
+  padding:0;
+  border:0;
+  border-radius:50%;
+  background:none;
+  cursor:pointer;
+  z-index:10;
+}
+.intro-hit:focus-visible{ outline:2px solid var(--accent); outline-offset:4px; }
 .intro-cta{
-  position:absolute;
-  left:50%;
-  top:calc(100% + 44px);
+  position:fixed;
   transform:translateX(-50%);
   white-space:nowrap;
   font-size:0.8rem;
@@ -379,14 +384,15 @@ html.intro .logo, html.intro .plans-intro, html.intro .plans-grid, html.intro .f
   letter-spacing:0.28em;
   text-transform:uppercase;
   color:var(--muted);
+  z-index:10;
   animation:cta-in 1.2s ease .5s both;
   transition:opacity .5s ease;
 }
 @keyframes cta-in{ from{ opacity:0; } to{ opacity:1; } }
-.intro-cta.gone{ opacity:0; animation:none; }
+.intro-hit.gone, .intro-cta.gone{ opacity:0; pointer-events:none; animation:none; }
 @media (prefers-reduced-motion: reduce){
   .top-star{ animation:none; transition:none; }
-  .intro-cta{ display:none; }
+  .intro-hit, .intro-cta{ display:none; }
 }
 .plans-form{
   width:100%;
@@ -444,6 +450,9 @@ html.intro .logo, html.intro .plans-intro, html.intro .plans-grid, html.intro .f
 
 <canvas id="sky" aria-hidden="true"></canvas>
 
+<button class="intro-hit" id="introHit" type="button" aria-label="Enter"></button>
+<div class="intro-cta" id="introCta">Click on this star</div>
+
 <main class="page">
   <a class="logo" href="/" aria-label="Bravovic home">
     <img src="assets/viktor.jpg" alt="" width="42" height="42">
@@ -451,10 +460,7 @@ html.intro .logo, html.intro .plans-intro, html.intro .plans-grid, html.intro .f
   </a>
 
   <section class="plans" id="plans">
-    <div class="star-slot">
-      <button class="top-star far" id="topStar" type="button" aria-label="Enter"></button>
-      <div class="intro-cta" id="introCta">Click on this star</div>
-    </div>
+    <div class="star-slot"><div class="top-star" id="topStar" aria-hidden="true"></div></div>
     <div class="plans-intro">
       <h1 class="swap" id="plansHead"></h1>
     </div>
@@ -580,6 +586,8 @@ html.intro .logo, html.intro .plans-intro, html.intro .plans-grid, html.intro .f
   var plansGrid = document.querySelector(".plans-grid");
   var logoEl = document.querySelector(".logo");
   var topStar = document.getElementById("topStar");
+  var introHit = document.getElementById("introHit");
+  var pageEl = document.querySelector(".page");
   var introCta = document.getElementById("introCta");
   var root = document.documentElement;
   var FLY_MS = 3000;
@@ -597,9 +605,9 @@ html.intro .logo, html.intro .plans-intro, html.intro .plans-grid, html.intro .f
      itself: outline → design + art → BRAVOVIC → its title and line → the form */
   function runEntrance(){
     root.classList.remove("intro");
-    topStar.disabled = true;
-    topStar.tabIndex = -1;
-    topStar.classList.remove("far", "zoom");
+    pageEl.style.transform = "";
+    pageEl.style.transformOrigin = "";
+    pageEl.style.willChange = "";
     if (reduceMotion){
       topStar.classList.add("big");
       coverArt.classList.add("drawn");
@@ -627,24 +635,53 @@ html.intro .logo, html.intro .plans-intro, html.intro .plans-grid, html.intro .f
     setTimeout(function(){ fadeIn(plansForm0); }, 3800);
   }
 
+  var CAM_FAR = 3; // how many times further out the camera starts
+
+  /* The camera travels toward the star at a near-steady speed and eases to a
+     stop on arrival. Apparent size is 1/distance, so the scene swells faster
+     and faster as we close in — the feel of flying in, not of a growing dot. */
+  function cameraFrames(){
+    var frames = [];
+    for (var i = 0; i <= 24; i++){
+      var t = i / 24;
+      var travel = 1 - Math.pow(1 - t, 1.6);
+      var d = CAM_FAR - (CAM_FAR - 1) * travel;
+      frames.push({ transform: "scale(" + (1 / d).toFixed(4) + ")", offset: t });
+    }
+    return frames;
+  }
+  function starCentre(){
+    var r = topStar.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
+
   if (reduceMotion){
     runEntrance();
   } else {
     /* everything but the star stays hidden until it is clicked */
     [logoEl, plansIntro, plansGrid, coverEl, coverFoot, coverTop, coverWordsEl, plansForm0].forEach(function(el){ el.style.opacity = "0"; });
     coverEl.classList.add("bare");
+
+    /* pull the camera back, pivoting on the star so it keeps its place */
+    var pageBox = pageEl.getBoundingClientRect();
+    var c = starCentre();
+    pageEl.style.transformOrigin = (c.x - pageBox.left) + "px " + (c.y - pageBox.top) + "px";
+    pageEl.style.transform = "scale(" + (1 / CAM_FAR).toFixed(4) + ")";
+    /* the click target and its label follow the star's place on screen */
+    introHit.style.left = c.x + "px";
+    introHit.style.top = c.y + "px";
+    introCta.style.left = c.x + "px";
+    introCta.style.top = (c.y + 46) + "px";
+
     var entered = false;
-    topStar.addEventListener("click", function(){
+    introHit.addEventListener("click", function(){
       if (entered) return;
       entered = true;
-      topStar.style.animation = "none";
-      topStar.classList.add("zoom");
-      topStar.classList.remove("far");
-      topStar.style.pointerEvents = "none";
+      introHit.classList.add("gone");
       introCta.classList.add("gone");
-      // the star stands still; the sky rushes toward it until it is the centre of the view
-      var r = topStar.getBoundingClientRect();
-      if (window.skyFlyIn) window.skyFlyIn(FLY_MS, 1.1, r.left + r.width / 2, r.top + r.height / 2);
+      // the sky streams past as we fly through it, toward the star
+      if (window.skyFlyIn) window.skyFlyIn(FLY_MS, 1.8, c.x, c.y);
+      pageEl.animate(cameraFrames(), { duration: FLY_MS, easing: "linear", fill: "forwards" });
       setTimeout(runEntrance, FLY_MS);
     });
   }
