@@ -702,6 +702,7 @@ html.intro .logo, html.intro .plans-intro, html.intro .plans-grid, html.intro .f
     introHit.addEventListener("click", function(){
       if (entered) return;
       entered = true;
+      window.dispatchEvent(new Event("bravovic:prepare-flight"));
       introHit.classList.add("gone");
       introCta.classList.add("gone");
       // the sky streams past as we fly through it, toward the star
@@ -715,7 +716,7 @@ html.intro .logo, html.intro .plans-intro, html.intro .plans-grid, html.intro .f
      The page is static, so addresses are collected by a form service. Put its
      URL in PLANS_ENDPOINT. While it is empty nothing is sent or saved and the
      form says so. */
-  var PLANS_ENDPOINT = "";
+  var PLANS_ENDPOINT = ""; // Set to the service that delivers the plan.
   var plansForm = document.getElementById("plansForm");
   var plansNote = document.getElementById("plansNote");
   plansForm.addEventListener("submit", function(e){
@@ -724,6 +725,7 @@ html.intro .logo, html.intro .plans-intro, html.intro .plans-grid, html.intro .f
       plansNote.innerHTML = 'Email sign-up opens soon. For now, <a href="https://ig.me/m/bravoviktorrr" target="_blank" rel="noopener">text me on Instagram</a> and I\'ll send it.';
       return;
     }
+    window.dispatchEvent(new Event("bravovic:prepare-flight"));
     var button = plansForm.querySelector("button");
     button.disabled = true;
     plansNote.textContent = "Sending…";
@@ -733,8 +735,31 @@ html.intro .logo, html.intro .plans-intro, html.intro .plans-grid, html.intro .f
       body: new FormData(plansForm)
     }).then(function(r){
       if (!r.ok) throw new Error("status " + r.status);
+      return r.json();
+    }).then(function(result){
+      if (result.delivered === true) {
+        plansForm.reset();
+        plansNote.textContent = "Your plan was sent. Starting the flight…";
+        window.dispatchEvent(new Event("bravovic:product-received"));
+        return;
+      }
+      if (typeof result.downloadUrl !== "string" || !result.downloadUrl.trim()) {
+        throw new Error("Product delivery was not confirmed");
+      }
+      var url = new URL(result.downloadUrl, location.href);
+      if (url.protocol !== "https:" && url.origin !== location.origin) {
+        throw new Error("Invalid plan URL");
+      }
+      var link = document.createElement("a");
+      link.href = url.href;
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.textContent = "Open your free plan";
+      link.addEventListener("click", function(){
+        window.dispatchEvent(new Event("bravovic:product-received"));
+      }, { once: true });
       plansForm.reset();
-      plansNote.textContent = "Done. The plans are on their way to your inbox.";
+      plansNote.replaceChildren(link);
     }).catch(function(){
       plansNote.textContent = "That didn't go through. Please try again, or text me on Instagram.";
     }).then(function(){ button.disabled = false; });
