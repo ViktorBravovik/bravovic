@@ -210,7 +210,7 @@ h1{
   border:1px solid rgba(233,182,92,0.45);
   /* see-through, so the stars of the sky show behind the cover */
   isolation:isolate;
-  transition:border-color .8s ease;
+  transition:border-color .5s ease;
   display:flex;
   flex-direction:column;
   align-items:flex-start;
@@ -229,12 +229,12 @@ h1{
     radial-gradient(120% 80% at 50% 0%, rgba(233,182,92,0.10), transparent 60%),
     rgba(11,12,18,0.45);
   box-shadow:inset 6px 0 0 rgba(233,182,92,0.12); /* the spine */
-  transition:opacity .8s ease;
+  transition:opacity .5s ease;
 }
 /* before the design: only the drawn outline */
 .cover.bare{ border-color:transparent; }
 .cover.bare::before{ opacity:0; }
-.cover-outline{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; transition:opacity .8s ease; }
+.cover-outline{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; transition:opacity .5s ease; }
 .cover-outline rect{
   fill:none;
   stroke:rgba(233,182,92,0.6);
@@ -242,7 +242,7 @@ h1{
   vector-effect:non-scaling-stroke;
   stroke-dasharray:1;
   stroke-dashoffset:1;
-  transition:stroke-dashoffset 1s ease-in-out;
+  transition:stroke-dashoffset .8s ease-in-out;
 }
 .cover-outline.drawn rect{ stroke-dashoffset:0; }
 .cover-outline.done{ opacity:0; }
@@ -284,15 +284,15 @@ h1{
   stroke-width:1.5;
   stroke-dasharray:1;
   stroke-dashoffset:1;
-  transition:stroke-dashoffset 1.1s ease;
+  transition:stroke-dashoffset .8s ease;
 }
 .cover-art .mic{ stroke:var(--accent); stroke-width:1.8; }
 .cover-art .mic path,
 .cover-art .mic rect{
   stroke-dasharray:1;
   stroke-dashoffset:1;
-  transition:stroke-dashoffset .7s ease;
-  transition-delay:.9s;
+  transition:stroke-dashoffset .4s ease;
+  transition-delay:.6s;
 }
 .cover-art.drawn .steps,
 .cover-art.drawn .mic path,
@@ -601,8 +601,10 @@ html.intro .logo, html.intro .plans-intro, html.intro .plans-grid, html.intro .f
   var coverWordsEl = document.getElementById("coverWords");
   var plansForm0 = document.getElementById("plansForm");
 
-  /* after the camera reaches the star: logo + headline, then the book builds
-     itself: outline → design + art → BRAVOVIC → its title and line → the form */
+  /* The reveal reads as one machine assembling itself, in the order a thing
+     actually comes to exist, and it sells in that order too: the promise
+     (headline), then the proof (the book building itself), then the ask
+     (the form) at the moment the book is finished. */
   function runEntrance(){
     root.classList.remove("intro");
     pageEl.style.transform = "";
@@ -614,28 +616,33 @@ html.intro .logo, html.intro .plans-intro, html.intro .plans-grid, html.intro .f
       coverOutline.classList.add("drawn", "done");
       return;
     }
+    // the promise, framing the star we just flew to
     fadeIn(logoEl);
     fadeIn(plansIntro);
+    // the frame draws itself, like a blueprint
     setTimeout(function(){
       plansGrid.style.opacity = "";
       coverEl.style.opacity = "";
       coverOutline.classList.add("drawn");
-    }, 700);
+    }, 300);
+    // it turns solid: surface, real border, and the star up to full strength
     setTimeout(function(){
       coverEl.classList.remove("bare");
       coverOutline.classList.add("done");
-      coverArt.classList.add("drawn");
       topStar.classList.add("big");
-    }, 1750);
+    }, 1100);
+    // what it says, then the method drawn inside it
+    setTimeout(function(){ fadeIn(coverTop); fadeIn(coverWordsEl); }, 1250);
+    setTimeout(function(){ coverArt.classList.add("drawn"); }, 1400);
+    // signed, and then the ask, as the book finishes
     setTimeout(function(){
       coverFoot.style.opacity = "";
       coverFoot.classList.add("enter-brand");
-    }, 2800);
-    setTimeout(function(){ fadeIn(coverTop); fadeIn(coverWordsEl); }, 3250);
-    setTimeout(function(){ fadeIn(plansForm0); }, 3800);
+    }, 1950);
+    setTimeout(function(){ fadeIn(plansForm0); }, 2300);
   }
 
-  var CAM_FAR = 3; // how many times further out the camera starts
+  var CAM_FAR = 3.4; // how many times further out the camera starts
 
   /* The camera travels toward the star at a near-steady speed and eases to a
      stop on arrival. Apparent size is 1/distance, so the scene swells faster
@@ -644,7 +651,7 @@ html.intro .logo, html.intro .plans-intro, html.intro .plans-grid, html.intro .f
     var frames = [];
     for (var i = 0; i <= 24; i++){
       var t = i / 24;
-      var travel = 1 - Math.pow(1 - t, 1.6);
+      var travel = 1 - Math.pow(1 - t, 1.8);
       var d = CAM_FAR - (CAM_FAR - 1) * travel;
       frames.push({ transform: "scale(" + (1 / d).toFixed(4) + ")", offset: t });
     }
@@ -680,7 +687,7 @@ html.intro .logo, html.intro .plans-intro, html.intro .plans-grid, html.intro .f
       introHit.classList.add("gone");
       introCta.classList.add("gone");
       // the sky streams past as we fly through it, toward the star
-      if (window.skyFlyIn) window.skyFlyIn(FLY_MS, 1.8, c.x, c.y);
+      if (window.skyFlyIn) window.skyFlyIn(FLY_MS, 3.0, c.x, c.y);
       pageEl.animate(cameraFrames(), { duration: FLY_MS, easing: "linear", fill: "forwards" });
       setTimeout(runEntrance, FLY_MS);
     });

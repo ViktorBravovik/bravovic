@@ -107,7 +107,7 @@
     (function step(now){
       var k = Math.min(1, (now - from) / ms);
       // the same travel curve the camera uses: steady approach, soft landing
-      var e = 1 - Math.pow(1 - k, 1.6);
+      var e = 1 - Math.pow(1 - k, 1.8);
       boost = amount * e;
       focus.x = dx * e;
       focus.y = dy * e;
