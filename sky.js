@@ -11,6 +11,7 @@
   var skyW = 0, skyH = 0; // the size of the window the stars were scattered for
   var flight = 0;         // how far the page has flown into the sky (follows scroll)
   var boost = 0;          // extra flight from a fly-in, on top of scrolling
+  var focus = { x: 0, y: 0 }; // how far the vanishing point has moved toward a fly-in target
   var mouse = { x: 0, y: 0, active: false };
   var parallax = { x: 0, y: 0 };
   var startTime = performance.now();
@@ -74,7 +75,7 @@
     flight += (target - flight) * 0.1;
 
     ctx.clearRect(0, 0, W, H);
-    var cx = W / 2, cy = skyH / 2.3;
+    var cx = W / 2 + focus.x, cy = skyH / 2.3 + focus.y;
     for (var i = 0; i < stars.length; i++){
       var s = stars[i];
       var ph = s.u + flight * s.speed;
@@ -96,13 +97,19 @@
     requestAnimationFrame(draw);
   }
 
-  /* a long rush toward the centre of the sky: window.skyFlyIn(ms, amount) */
-  window.skyFlyIn = function(ms, amount){
+  /* a long rush toward a point of the sky: window.skyFlyIn(ms, amount, x, y).
+     The point becomes the new centre the stars stream out from. */
+  window.skyFlyIn = function(ms, amount, x, y){
     if (reduceMotion) return;
     var from = performance.now();
+    var dx = (x === undefined ? W / 2 : x) - W / 2;
+    var dy = (y === undefined ? skyH / 2.3 : y) - skyH / 2.3;
     (function step(now){
       var k = Math.min(1, (now - from) / ms);
-      boost = amount * k * k * (3 - 2 * k);
+      var e = k * k * (3 - 2 * k);
+      boost = amount * e;
+      focus.x = dx * e;
+      focus.y = dy * e;
       if (k < 1) requestAnimationFrame(step);
     })(from);
   };
