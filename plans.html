@@ -301,6 +301,23 @@ h1{
     stroke-dashoffset:0;
   }
 }
+
+/* entrance animation keyframes */
+@keyframes cover-enter {
+  from { opacity:0; transform:scale(0.96); }
+  to   { opacity:1; transform:scale(1); }
+}
+@keyframes brand-slide {
+  from { opacity:0; transform:translateX(-20px); }
+  to   { opacity:1; transform:translateX(0); }
+}
+@keyframes text-fade {
+  from { opacity:0; }
+  to   { opacity:1; }
+}
+.cover.enter-cover      { animation:cover-enter  .5s ease forwards; }
+.cover-foot.enter-brand { animation:brand-slide  .45s ease forwards; }
+.plans-intro.enter-text { animation:text-fade    .55s ease forwards; }
 .plans-form{
   width:100%;
   max-width:340px;
@@ -418,7 +435,7 @@ h1{
     { id: "camera",
       title: "Speak clearly on camera",
       line: "Open, cut, and finish on the point.",
-      head: "Get this plan for free.",
+      head: "Learn only what matters.",
       story: "I started articulating my thoughts way more clearly after I applied these steps." },
     { id: "messages",
       title: "Write messages people answer",
@@ -487,20 +504,42 @@ h1{
     document.querySelector(".plans-grid").classList.add("single");
   }
 
-  /* the steps and mic draw themselves once, the first time the cover scrolls into view */
+  /* entrance animation: outline → art draws → BRAVOVIC → intro text */
   var coverArt = document.getElementById("coverArt");
-  if (reduceMotion || !("IntersectionObserver" in window)){
+  var coverEl   = document.getElementById("cover");
+  var coverFoot = coverEl.querySelector(".cover-foot");
+  var plansIntro = document.querySelector(".plans-intro");
+
+  if (reduceMotion) {
     coverArt.classList.add("drawn");
   } else {
-    var artObserver = new IntersectionObserver(function(entries){
-      entries.forEach(function(entry){
-        if (entry.isIntersecting){
-          coverArt.classList.add("drawn");
-          artObserver.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.4 });
-    artObserver.observe(coverArt);
+    /* hide before first paint */
+    coverEl.style.opacity = "0";
+    coverFoot.style.opacity = "0";
+    plansIntro.style.opacity = "0";
+
+    /* phase 1 – cover outline fades + scales in */
+    setTimeout(function(){
+      coverEl.style.opacity = "";
+      coverEl.classList.add("enter-cover");
+    }, 80);
+
+    /* phase 2 – SVG steps & mic draw */
+    setTimeout(function(){
+      coverArt.classList.add("drawn");
+    }, 480);
+
+    /* phase 3 – BRAVOVIC slides from left */
+    setTimeout(function(){
+      coverFoot.style.opacity = "";
+      coverFoot.classList.add("enter-brand");
+    }, 1350);
+
+    /* phase 4 – headline + subheadline fade in */
+    setTimeout(function(){
+      plansIntro.style.opacity = "";
+      plansIntro.classList.add("enter-text");
+    }, 1750);
   }
 
   /* ---------- free plans form ----------
