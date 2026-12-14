@@ -756,17 +756,17 @@ function makeShot({person,globe}){
      // Keep the boots registered to the same point on the sphere.
      const baseY=projectedSole;
      const globeX=groundedX;
-     planet(c,w,h,draw,globe,globeX,baseY,D*.5,t,(intro?smooth(1.25,1.42,t):reveal)*(1-smooth(7.0,7.47,t)));
+     planet(c,w,h,draw,globe,globeX,baseY,D*.5,t,(intro?smooth(1.045,1.13,t):reveal)*(1-smooth(7.0,7.47,t)));
      // The light is an overexposed layer on the same projected disc.
      if(intro && entranceStart && t<=landingTime){
        const star=document.getElementById('introHit');
-       const follow=smooth(.98,1.25,t);
+       const follow=smooth(.98,1.045,t);
        const x=mix(.73,(globeX-D*.5*feet[0])/w,follow);
        const y=mix(.30,(baseY-D*.5*feet[1])/h,follow);
        const diameter=mix(12,Math.max(12,D*innerWidth/w),follow);
        star.style.transform='translate('+((x-.73)*100)+'vw,'+((y-.30)*100)+'vh)';
        star.style.setProperty('--disc',diameter+'px');
-       star.style.setProperty('--star-alpha',1-smooth(1.32,1.65,t));
+       star.style.setProperty('--star-alpha',1-smooth(1.04,1.21,t));
      }
      if(projectedSole<1.17*h){
        c.save();c.globalAlpha=reveal;
