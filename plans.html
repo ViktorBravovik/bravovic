@@ -568,9 +568,14 @@ function space(c,w,h,t,stars,visibility=1,blue=1){
  glow(c,0,0,screen*.72,dim*.24,[[0,'#3c689d4d'],[.6,'#304d7929'],[1,'#5685bf00']]);c.restore();
  c.lineCap='round';
  const unit=dim/820;
+ const sideBoost=.12*smooth(.98,1.14,t)*(1-smooth(1.65,1.97,t));
  for (const s of stars){
    const z=(1+s.z-delta%1)%1+.025;
-   const dx=s.x*w*.99/z,dy=s.y*h*.99/z,x=focusX+dx,y=focusY+dy;
+   // Expand peripheral motion along each ray while keeping the focus fixed.
+   const ray=s.x*.99/z;
+   const edge=ray/(ray<0 ? focusX/w : 1-focusX/w);
+   const scale=1+sideBoost*edge*edge;
+   const dx=ray*w*scale,dy=s.y*h*.99/z*scale,x=focusX+dx,y=focusY+dy;
    if(x<-.12*w||x>1.12*w||y<-.12*h||y>1.12*h)continue;
    const radius=unit*(.65+1.8*s.size)/(.32+z*1.66), r=mix(Math.min(radius,1.65*unit),radius,smooth(1.97,2.6,t)), streak=.037*peak/(z+.051);
    c.globalAlpha=visibility*(.22+.7*s.size)*(.91+.09*Math.cos(s.phase+t*2))*smooth(1.025,.73,z)*(.34+.66*lift);
