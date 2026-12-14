@@ -658,21 +658,10 @@ function orbit(globe){
 function planet(c,w,h,draw,globe,x,y,r,t,fade,restRadius){
  // Approach the tangent continuously as the projected radius grows.
  const advance=Math.max(0,(r-restRadius)/Math.min(h,1.57*w));
- const tilt=1.24*(1-1/Math.hypot(1,advance/.68));
+ // Spread a little of the mid-flight rotation into the initial approach.
+ const tilt=1.24*mix(1-1/Math.hypot(1,advance/.68),2*Math.atan(advance/1.05)/Math.PI,.25);
  const orient=(east,south)=>south*Math.cos(tilt)-Math.sqrt(1-south*south-east*east)*Math.sin(tilt);
  const a=x-r*feet[0],b=y-r*orient(...feet);
- // Keep the star's soft blue light outside the visible surface.
- const afterglow=smooth(1.045,1.16,t)*(1-smooth(1.16,1.88,t));
- if(afterglow>0){
-   c.save();c.globalAlpha=afterglow;
-   const spread=Math.min(w,h)*.072;
-   const ring=c.createRadialGradient(a,b,r,a,b,r+spread);
-   ring.addColorStop(0,'#b5daffba');
-   ring.addColorStop(.25,'#79b4ff55');
-   ring.addColorStop(1,'#3769bb00');
-   c.fillStyle=ring;c.beginPath();c.arc(a,b,r+spread,0,2*Math.PI);
-   c.arc(a,b,r,0,2*Math.PI,true);c.fill();c.restore();
- }
  c.save();c.globalAlpha=fade;
  if(draw)draw(c,w,h,a,b,r,tilt,3.4*smooth(6.99,7.23,t));
  else{
