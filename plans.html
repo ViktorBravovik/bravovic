@@ -719,8 +719,20 @@ html.intro .logo, html.intro .plans-intro, html.intro .plans-grid, html.intro .f
   var PLANS_ENDPOINT = ""; // Set to the service that delivers the plan.
   var plansForm = document.getElementById("plansForm");
   var plansNote = document.getElementById("plansNote");
+  var previewFlight = new URLSearchParams(location.search).get("preview") === "flight";
+  if (previewFlight) {
+    var previewEmail = plansForm.elements.email;
+    previewEmail.value = "demo@example.com";
+    previewEmail.readOnly = true;
+    plansNote.textContent = "Demo preview. No email is sent.";
+  }
   plansForm.addEventListener("submit", function(e){
     e.preventDefault();
+    if (previewFlight) {
+      plansForm.querySelector("button").disabled = true;
+      window.dispatchEvent(new Event("bravovic:product-received"));
+      return;
+    }
     if (!PLANS_ENDPOINT){
       plansNote.innerHTML = 'Email sign-up opens soon. For now, <a href="https://ig.me/m/bravoviktorrr" target="_blank" rel="noopener">text me on Instagram</a> and I\'ll send it.';
       return;
