@@ -683,6 +683,27 @@ function planet(c,w,h,draw,globe,x,y,r,t,fade){
  c.restore()
 }
 const logCurve=(t,values)=>Math.exp(curve(t,values.map(([time,size])=>[time,Math.log(size)])));
+// Feather only the added detail. Keep the original silhouette and clothing.
+const details={};
+function loadDetail(name,x,y,rx,ry){
+ const image=new Image();
+ image.src='assets/'+name+'.png';
+ image.decode().then(()=>{
+   const layer=document.createElement('canvas');
+   layer.width=image.width;layer.height=image.height;
+   const ctx=layer.getContext('2d');
+   ctx.drawImage(image,0,0);
+   ctx.globalCompositeOperation='destination-in';
+   ctx.translate(x,y);ctx.scale(rx,ry);
+   const mask=ctx.createRadialGradient(0,0,0,0,0,1);
+   mask.addColorStop(0,'white');mask.addColorStop(.62,'white');mask.addColorStop(1,'transparent');
+   ctx.fillStyle=mask;ctx.fillRect(-2,-2,4,4);
+   details[name]=layer;
+ }).catch(()=>console.warn('Using original portrait for '+name));
+}
+loadDetail('portrait',655,435,610,430);
+loadDetail('ear',910,485,755,450);
+const flightEnd=8.26;
 function makeShot({person,globe}){
  const stars=buildSky(),portrait=portraitLayer(person);
  let draw;
@@ -698,10 +719,10 @@ function makeShot({person,globe}){
    const distant=logCurve(Math.min(t,landingTime),[[.98,.019],[1.3,.062],[2.14,.32],[2.55,.53]]);
    const distance=logCurve(t,[[landingTime,1/distant+1/5.4],[2.55,2.08],
      [3.38,.65],[4.25,.36],[5.3,.245],[6.1,.155],[6.7,.066],
-     [7.15,.011],[7.55,.00145],[7.8,.0004]]);
+     [7.15,.011],[7.55,.00145],[8.26,.000042],[8.5,.000013]]);
    const D=worldUnit/distance;
    const height=.043*D;
-   const boot=342,sole=837,cap=366,tx=312,ty=413;
+   const boot=342,sole=837,cap=366,tx=314.5,ty=415;
    const k=height/(sole-cap);
    const approach=smooth(1.65,4.75,t);
    const aim=smooth(landingTime,4.65,t);
@@ -742,16 +763,23 @@ function makeShot({person,globe}){
        c.restore()
      }
    }
-   if((intro||t>1.41)&&t<7.55){
-     const defocus=smooth(7.37,7.55,t);
-     c.save();
-     if(defocus>0)c.filter='blur('+(defocus*dim*.023)+'px)';
-     photo(c,portrait,tx,ty,anchorX,anchorY,k,0,reveal);
-     c.restore();
-   }
-   if(t>6.84){
-     c.fillStyle='rgba(2,4,9,'+smooth(7.39,7.55,t)+')';
-     c.fillRect(0,0,w,h);
+   if(intro||t>1.41){
+     // All three entrance landmarks project onto the same camera ray.
+     const head=details.portrait ? smooth(3.9,5.8,t) : 0;
+     const macro=details.ear ? smooth(6.22,7.12,t) : 0;
+     if(t<7.82 || !macro) photo(c,portrait,tx,ty,anchorX,anchorY,k,0,reveal);
+     if(head && (t<7.82 || !macro))
+       photo(c,details.portrait,655,435,anchorX,anchorY,k*.109,0,head);
+     if(macro){
+       // The lip of the ear is nearer than the focal plane in the recess.
+       // Advance past that plane only once the macro fills the viewport.
+       const depth=smooth(7.76,8.26,t);
+       const lipDistance=distance*(1-.81*depth);
+       photo(c,details.ear,910,485,anchorX,anchorY,k*.0172*distance/lipDistance,0,macro);
+     }
+     // Let the photographed folds pass the lens before light falls away.
+     const shade=smooth(macro?7.78:7.36,macro?8.24:7.65,t);
+     if(shade){c.fillStyle='rgba(2,4,9,'+shade+')';c.fillRect(0,0,w,h)}
    }
  }
 }
@@ -836,6 +864,9 @@ window.addEventListener('bravovic:product-received', async () => {
   if (started) return;
   started = true;
   const go = () => location.assign(destination);
+  const hint=document.createElement('link');
+  hint.rel='prefetch';hint.as='document';hint.href=destination;
+  document.head.append(hint);
   const paint = await prepare();
   if (!paint || (motion.matches && !isDemo)) return go();
 
@@ -861,7 +892,12 @@ window.addEventListener('bravovic:product-received', async () => {
   function frame(now) {
     const elapsed = Math.max(0, (now - start) / 1000);
     const time = offset + elapsed;
-    if (time >= 7.55) return go();
+    if (time >= flightEnd) {
+      canvas.style.background="#020409";
+      canvas.getContext("2d").clearRect(0,0,canvas.width,canvas.height);
+      return go();
+    }
+    skip.style.opacity=1-smooth(6.65,7.35,time);
     try {
       paint(canvas, time, Boolean(introCanvas));
       page.style.opacity = 1 - smooth(0,.83,elapsed);
