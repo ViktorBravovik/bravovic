@@ -560,9 +560,10 @@ const feet=[0.07763,-0.302054],border=[[0.166888,-0.371906],[0.167864,-0.372037]
 const starDistance=t=>curve(t,[[.53,0],[.9,.045],[1.37,.423],[1.84,.837],[2.53,1.078],[3.18,1.296],[3.95,1.386],[6.81,1.445]]);
 function space(c,w,h,t,stars,visibility=1,blue=1){
  if(visibility<=0)return;
- const dim=Math.min(w,h), screen=Math.max(w,h), lift=smooth(.32,1.11,t),peak=1.73*smooth(.99,1.31,t)*(1-smooth(1.55,1.97,t)),delta=starDistance(t);
+ const dim=Math.min(w,h), screen=Math.max(w,h), lift=smooth(.32,1.11,t),peak=1.55*smooth(1.97,2.3,t)+1.73*smooth(.99,1.31,t)*(1-smooth(1.55,1.97,t)),delta=starDistance(t);
  // Anchor both speeds at the form so the next flight resumes on the same stars.
- const travel=delta+Math.min(0,delta-starDistance(landingTime));
+ const origin=starDistance(landingTime);
+ const travel=t<=landingTime ? 2*delta-origin : origin+.42*(t-landingTime);
  c.save();c.globalAlpha=blue;c.fillStyle='#030509';c.fillRect(0,0,w,h);c.restore();
  const focusX=w*(.5+.13*smooth(.72,1.97,t)),focusY=h*(.49-.09*smooth(.76,1.86,t));
  c.save();c.globalAlpha=blue*(.19+.81*lift);
@@ -571,7 +572,7 @@ function space(c,w,h,t,stars,visibility=1,blue=1){
  glow(c,0,0,screen*.72,dim*.24,[[0,'#3c689d4d'],[.6,'#304d7929'],[1,'#5685bf00']]);c.restore();
  c.lineCap='round';
  const unit=dim/820;
- const sideBoost=.12*smooth(.98,1.14,t)*(1-smooth(1.65,1.97,t));
+ const sideBoost=.12*(smooth(.98,1.14,t)*(1-smooth(1.65,1.97,t))+smooth(1.97,2.6,t));
  for (const s of stars){
    const z=(1+s.z-travel%1)%1+.025;
    // Expand peripheral motion along each ray while keeping the focus fixed.
@@ -696,16 +697,19 @@ function makeShot({person,globe}){
    const travel=logCurve(t,[[.98,.019],[1.3,.062],[2.14,.32],[2.55,.53],[2.94,1.03],[3.38,2.15],[3.80,4.05],[4.5,7.1],[5.65,10.2],[6.72,11.4],[7.17,12]]);
    const worldUnit=mix(dim,unit,smooth(2.9,3.8,t));
    const D=worldUnit*travel/(1+travel/5.4);
-   const dive=clamp((t-6.43)/1.08);
+   // Blend into the close approach continuously, without a second zoom trigger.
+   const u=clamp((t-landingTime)/(7.51-landingTime));
+   const dive=u**6;
    const height=.043*D*Math.exp(dive*Math.log(155));
    const boot=342,sole=837,cap=366,tx=312,ty=413;
    const k=height/(sole-cap);
    const approach=smooth(1.65,4.75,t);
-   const aim=smooth(5.22,6.42,t);
+   const aim=smooth(landingTime,4.65,t);
    const bodyX=w*(mix(.66-.071*mobile,.52-.065*mobile,approach)+.07*(1-smooth(.98,1.97,t)));
    const footLine=h*curve(t,[[.98,.30],[1.97,.435],[2.6,.44],[3.4,.49],[4.25,.57],[5.42,.65],[6.76,.69]]);
-   const anchorX=mix(bodyX+(tx-boot)*k,w*.5,aim);
-   const anchorY=mix(footLine-(sole-ty)*k,h*.5,aim);
+   const startX=w*mix(.66-.071*mobile,.52-.065*mobile,smooth(1.65,4.75,landingTime));
+   const anchorX=mix((t<landingTime?bodyX:startX)+(tx-boot)*k,w*.5,aim);
+   const anchorY=mix(footLine-(sole-ty)*k,h*.5,smooth(landingTime,4.95,t));
    const projectedSole=anchorY+(sole-ty)*k;
    const groundedX=anchorX+(boot-tx)*k;
    c.fillStyle=intro ? '#000' : '#02040a';c.fillRect(0,0,w,h);
@@ -723,7 +727,7 @@ function makeShot({person,globe}){
      // the lens without letting the globe rush past the foreground.
      const limit=(1.14+.56*smooth(4.55,6.6,t))*h;
      const baseY=.5*(limit+projectedSole-Math.hypot(limit-projectedSole,h*.025));
-     const globeX=mix(groundedX,bodyX,smooth(4.4,5.7,t));
+     const globeX=anchorX+(boot-tx)*.043*D/(sole-cap);
      planet(c,w,h,draw,globe,globeX,baseY,D*.5,t,reveal*(1-smooth(7.0,7.47,t)));
      // Keep the original CSS light throughout loading and the approach.
      if(intro && entranceStart){
@@ -858,9 +862,7 @@ window.addEventListener('bravovic:product-received', async () => {
   const offset = introCanvas ? introTime : 0;
   function frame(now) {
     const elapsed = Math.max(0, (now - start) / 1000);
-    const ramp = .55;
-    const travel = elapsed < ramp ? elapsed * elapsed / (2 * ramp) : elapsed - ramp / 2;
-    const time = offset + travel;
+    const time = offset + elapsed;
     if (time >= 7.55) return go();
     try {
       paint(canvas, time, Boolean(introCanvas));
