@@ -623,7 +623,7 @@ html.intro .logo, html.intro .plans-intro, html.intro .plans-grid, html.intro .f
     pageEl.style.transform = "";
     pageEl.style.transformOrigin = "";
     pageEl.style.willChange = "";
-    if (reduceMotion){
+    if (reduceMotion && new URLSearchParams(location.search).get("preview") !== "flight"){
       topStar.classList.add("big");
       coverArt.classList.add("drawn");
       coverOutline.classList.add("drawn", "done");
@@ -680,7 +680,7 @@ html.intro .logo, html.intro .plans-intro, html.intro .plans-grid, html.intro .f
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   }
 
-  if (reduceMotion){
+  if (reduceMotion && new URLSearchParams(location.search).get("preview") !== "flight"){
     runEntrance();
   } else {
     /* everything but the star stays hidden until it is clicked */
