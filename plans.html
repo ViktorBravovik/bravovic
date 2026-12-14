@@ -631,7 +631,7 @@ function orbit(globe){
    vec3 air=vec3(.15,.46,.82);
    float haze=(1.-smoothstep(0.,.52,z))*smoothstep(.06,.77,tilt);
    land=mix(land,air,.56*haze);
-   float outer=max(0.,d-1.)*min(r,res.y*.96);
+   float outer=max(0.,d-1.)*r;
    float halo=.53*exp(-outer/max(1.,min(r*.044,res.y*.035)))+.105*exp(-outer/max(1.,min(r*.24,res.y*.14)));
    pixel=vec4(mix(air,land,edge),mix(halo,1.,edge));
  }`);
@@ -655,7 +655,7 @@ function orbit(globe){
  }
 }
 function planet(c,w,h,draw,globe,x,y,r,t,fade){
- const pitch=curve(t,[[2.87,0],[3.25,.158],[3.78,.508],[4.27,.594],[4.82,.665],[5.5,.673]]);
+ const pitch=curve(t,[[2.87,0],[3.25,.158],[3.78,.508],[4.27,.594],[4.82,.79],[5.5,.95],[6.5,1.16],[7.1,1.22]]);
  const tilt=pitch*smooth(.37,.76,r/h);
  const orient=(east,south)=>south*Math.cos(tilt)-Math.sqrt(1-south*south-east*east)*Math.sin(tilt);
  const a=x-r*feet[0],b=y-r*orient(...feet);
@@ -692,15 +692,15 @@ function makeShot({person,globe}){
    c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
    const mobile=smooth(1.24,.62,w/h),unit=Math.min(h,1.57*w);
    const reveal=intro ? smooth(1.39,1.86,t) : smooth(1.41,2.31,t);
-   // Inverse distance from the lens to the subject. The globe is behind that
-   // plane, so its apparent size grows more slowly as the lens closes in.
-   const travel=logCurve(t,[[.98,.019],[1.3,.062],[2.14,.32],[2.55,.53],[2.94,1.03],[3.38,2.15],[3.80,4.05],[4.5,7.1],[5.65,10.2],[6.72,11.4],[7.17,12]]);
+   // One camera distance in Earth diameters. Both subjects share the
+   // projection plane at the contact point, with the ear on the viewing ray.
    const worldUnit=mix(dim,unit,smooth(2.9,3.8,t));
-   const D=worldUnit*travel/(1+travel/5.4);
-   // Blend into the close approach continuously, without a second zoom trigger.
-   const u=clamp((t-landingTime)/(7.51-landingTime));
-   const dive=u**6;
-   const height=.043*D*Math.exp(dive*Math.log(155));
+   const distant=logCurve(Math.min(t,landingTime),[[.98,.019],[1.3,.062],[2.14,.32],[2.55,.53]]);
+   const distance=logCurve(t,[[landingTime,1/distant+1/5.4],[2.55,2.08],
+     [3.38,.65],[4.25,.36],[5.3,.245],[6.1,.155],[6.7,.066],
+     [7.15,.011],[7.55,.00145],[7.8,.0004]]);
+   const D=worldUnit/distance;
+   const height=.043*D;
    const boot=342,sole=837,cap=366,tx=312,ty=413;
    const k=height/(sole-cap);
    const approach=smooth(1.65,4.75,t);
@@ -723,11 +723,9 @@ function makeShot({person,globe}){
      if(draw){c.save();c.globalAlpha=0;draw(c,w,h,w*.65,h*.5,D*.5,0,0);c.restore()}
    }
    if((intro||t>1.41)&&t<7.55){
-     // Once shoes leave the frame, keep the distant horizon moving below
-     // the lens without letting the globe rush past the foreground.
-     const limit=(1.14+.56*smooth(4.55,6.6,t))*h;
-     const baseY=.5*(limit+projectedSole-Math.hypot(limit-projectedSole,h*.025));
-     const globeX=anchorX+(boot-tx)*.043*D/(sole-cap);
+     // Keep the boots registered to the same point on the sphere.
+     const baseY=projectedSole;
+     const globeX=groundedX;
      planet(c,w,h,draw,globe,globeX,baseY,D*.5,t,reveal*(1-smooth(7.0,7.47,t)));
      // Keep the original CSS light throughout loading and the approach.
      if(intro && entranceStart){
