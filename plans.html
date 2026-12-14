@@ -655,11 +655,24 @@ function orbit(globe){
    c.drawImage(surface,0,0)
  }
 }
-function planet(c,w,h,draw,globe,x,y,r,t,fade){
- const pitch=curve(t,[[2.87,0],[3.25,.158],[3.78,.508],[4.27,.594],[4.82,.79],[5.5,.95],[6.5,1.16],[7.1,1.22]]);
- const tilt=pitch*smooth(.37,.76,r/h);
+function planet(c,w,h,draw,globe,x,y,r,t,fade,restRadius){
+ // Approach the tangent continuously as the projected radius grows.
+ const advance=Math.max(0,(r-restRadius)/Math.min(h,1.57*w));
+ const tilt=1.24*(1-1/Math.hypot(1,advance/.68));
  const orient=(east,south)=>south*Math.cos(tilt)-Math.sqrt(1-south*south-east*east)*Math.sin(tilt);
  const a=x-r*feet[0],b=y-r*orient(...feet);
+ // Keep the star's soft blue light outside the visible surface.
+ const afterglow=smooth(1.045,1.16,t)*(1-smooth(1.16,1.88,t));
+ if(afterglow>0){
+   c.save();c.globalAlpha=afterglow;
+   const spread=Math.min(w,h)*.072;
+   const ring=c.createRadialGradient(a,b,r,a,b,r+spread);
+   ring.addColorStop(0,'#b5daffba');
+   ring.addColorStop(.25,'#79b4ff55');
+   ring.addColorStop(1,'#3769bb00');
+   c.fillStyle=ring;c.beginPath();c.arc(a,b,r+spread,0,2*Math.PI);
+   c.arc(a,b,r,0,2*Math.PI,true);c.fill();c.restore();
+ }
  c.save();c.globalAlpha=fade;
  if(draw)draw(c,w,h,a,b,r,tilt,3.4*smooth(6.99,7.23,t));
  else{
@@ -756,7 +769,7 @@ function makeShot({person,globe}){
      // Keep the boots registered to the same point on the sphere.
      const baseY=projectedSole;
      const globeX=groundedX;
-     planet(c,w,h,draw,globe,globeX,baseY,D*.5,t,(intro?smooth(1.045,1.13,t):reveal)*(1-smooth(7.0,7.47,t)));
+     planet(c,w,h,draw,globe,globeX,baseY,D*.5,t,(intro?smooth(1.045,1.13,t):reveal)*(1-smooth(7.0,7.47,t)),dim*.5/(1/distant+1/5.4));
      // The light is an overexposed layer on the same projected disc.
      if(intro && entranceStart && t<=landingTime){
        const star=document.getElementById('introHit');
