@@ -11,7 +11,7 @@ module.exports = async function plan(req, res) {
   if (plan !== 'camera' || typeof email !== 'string' || email.length > 254 ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).end();
   const endpoint=process.env.PLANS_ENDPOINT;
-  if (!endpoint) return res.status(503).json({error:'unconfigured'});
+  if (!endpoint) return res.status(200).json({downloadUrl:'/assets/Speak%20clearly%20on%20camera.pdf'});
   try {
     const url=new URL(endpoint);
     if (url.protocol !== 'https:') throw Error();

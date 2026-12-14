@@ -31,6 +31,6 @@ The share image (`assets/share.jpg`) is referenced by its full URL in the `og:im
 
 ## Plan delivery
 
-Set the server-side Vercel variable `PLANS_ENDPOINT` to the HTTPS fulfillment service, then redeploy. Without it, the function returns 503 and the form offers Instagram contact. The service receives multipart fields `email` and `plan=camera`. It should handle retries idempotently and return JSON with `delivered: true` only after sending the plan, or an HTTPS `downloadUrl` for a PDF accessible by a browser GET with CORS. The latter starts the flight when the browser has received the PDF and a download has been requested. Browser settings control whether it is saved.
+Set the server-side Vercel variable `PLANS_ENDPOINT` to the HTTPS fulfillment service, then redeploy. Without it, the function validates the form and returns the bundled blank placeholder PDF URL. No email is stored or sent in this mode. The service receives multipart fields `email` and `plan=camera`. It should handle retries idempotently and return JSON with `delivered: true` only after sending the plan, or an HTTPS `downloadUrl` for a PDF accessible by a browser GET with CORS. The latter starts the flight when the browser has received the PDF and a download has been requested. Browser settings control whether it is saved.
 
 Use `/plans` for the real form. The demo at `/plans?preview=flight` bypasses submission. A static server alone cannot run the API.

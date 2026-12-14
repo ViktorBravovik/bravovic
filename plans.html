@@ -1253,30 +1253,25 @@ window.addEventListener('bravovic:product-received', async () => {
     var button = plansForm.querySelector("button");
     if (button.disabled) return;
     button.disabled=true;
-    plansNote.textContent="Sending…";
+    plansNote.textContent="Preparing your download…";
     window.dispatchEvent(new Event("bravovic:prepare-flight"));
     fetch("/api/plan", {
       method:"POST",
       headers:{"Content-Type":"application/json"},
       body:JSON.stringify({email:plansForm.elements.email.value.trim(),plan:plansPlanField.value})
     }).then(async function(response){
-      if (response.status===503) {
-        plansNote.innerHTML='Email delivery is unavailable. <a href="https://ig.me/m/bravoviktorrr" target="_blank" rel="noopener">Request the plan on Instagram</a>.';
-        button.disabled=false;
-        return;
-      }
       if (!response.ok) throw Error();
       var result=await response.json();
       if (result.delivered!==true) {
         var file=new URL(result.downloadUrl,location.href);
         if (!result.downloadUrl || (file.origin!==location.origin && file.protocol!=="https:")) throw Error();
-        var download=await fetch(file,{credentials:"omit",referrerPolicy:"no-referrer"});
+        var download=await fetch(file,{credentials:"same-origin",referrerPolicy:"no-referrer"});
         if (!download.ok) throw Error();
         var pdf=await download.blob();
         if (await pdf.slice(0,5).text()!=="%PDF-" || !(await pdf.slice(-1024).text()).includes("%%EOF")) throw Error();
         var link=document.createElement("a");
         link.href=URL.createObjectURL(pdf);
-        link.download="Speak-clearly-on-camera.pdf";
+        link.download="Speak clearly on camera.pdf";
         document.body.append(link);
         link.click();
         link.remove();
