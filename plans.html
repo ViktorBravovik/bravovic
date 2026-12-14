@@ -1177,15 +1177,15 @@ window.addEventListener('bravovic:product-received', async () => {
       coverFoot.style.opacity = "";
       coverFoot.classList.add("enter-brand");
     }, 1850);
-    // One reveal for the headline and the entire form after the cover settles.
+    // One reveal for the headline and the entire form during the final cover strokes.
     setTimeout(function(){
       [plansHead,plansForm0].forEach(function(el){
         el.style.opacity="";
         el.classList.add("offer-in");
       });
       pageEl.inert=false;
-      footEl.classList.remove("wait");
-    }, 2500);
+    }, 2000);
+    setTimeout(function(){ footEl.classList.remove("wait"); }, 2500);
   }
 
   var CAM_FAR = 3.4; // how many times further out the camera starts
