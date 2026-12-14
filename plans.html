@@ -465,7 +465,7 @@ html.intro .logo, html.intro .plans-intro, html.intro .plans-grid, html.intro .f
 
 <style>.top-star{visibility:hidden}.earth-loading body,.earth-intro-ready body{background:#000}.earth-loading #sky,.earth-intro-ready #sky{visibility:hidden}
 .intro-hit{left:73%;top:30%}
-.intro-hit::before{content:"";position:absolute;left:50%;top:50%;width:12px;height:12px;border-radius:50%;transform:translate(-50%,-50%);background:#f4faff;box-shadow:0 0 15px 5px #9ac9ff,0 0 45px 11px #3769bb99}
+.intro-hit::before{content:"";position:absolute;left:50%;top:50%;width:var(--disc,12px);height:var(--disc,12px);border-radius:50%;transform:translate(-50%,-50%);background:#f4faff;box-shadow:0 0 15px 5px #9ac9ff,0 0 45px 11px #3769bb99}
 .earth-intro-ready .intro-hit.gone{animation:none;opacity:var(--star-alpha,1)}
 .earth-loading .intro-hit,.earth-loading .intro-cta{pointer-events:none}
 .intro-cta{left:50%;top:50%;transform:translate(-50%,-50%);border:0;background:none;cursor:pointer;font:700 clamp(2rem,7vw,5rem)/1 "Instrument Sans",sans-serif;letter-spacing:.16em;color:#edf5ff;padding:14px;transition:opacity .24s ease;animation:cta-in 1s ease-out both}
@@ -712,7 +712,7 @@ function warmEar(){
   catch(error){console.warn(error)}
 }
 document.addEventListener('DOMContentLoaded',warmEar,{once:true});
-const enterCanal=8.105, revealDuration=.62;
+const enterCanal=8.105, revealAt=7.975, revealDuration=enterCanal+.62-revealAt;
 function makeShot({person,globe}){
  const stars=buildSky(),portrait=portraitLayer(person);
  let draw;
@@ -756,15 +756,17 @@ function makeShot({person,globe}){
      // Keep the boots registered to the same point on the sphere.
      const baseY=projectedSole;
      const globeX=groundedX;
-     planet(c,w,h,draw,globe,globeX,baseY,D*.5,t,reveal*(1-smooth(7.0,7.47,t)));
-     // Keep the original CSS light throughout loading and the approach.
-     if(intro && entranceStart){
+     planet(c,w,h,draw,globe,globeX,baseY,D*.5,t,(intro?smooth(1.25,1.42,t):reveal)*(1-smooth(7.0,7.47,t)));
+     // The light is an overexposed layer on the same projected disc.
+     if(intro && entranceStart && t<=landingTime){
        const star=document.getElementById('introHit');
-       const follow=smooth(.98,1.36,t);
+       const follow=smooth(.98,1.25,t);
        const x=mix(.73,(globeX-D*.5*feet[0])/w,follow);
        const y=mix(.30,(baseY-D*.5*feet[1])/h,follow);
-       star.style.transform='translate('+((x-.73)*100)+'vw,'+((y-.30)*100)+'vh) scale('+(1+1.2*smooth(1.14,1.63,t))+')';
-       star.style.setProperty('--star-alpha',1-smooth(1.39,1.76,t));
+       const diameter=mix(12,Math.max(12,D*innerWidth/w),follow);
+       star.style.transform='translate('+((x-.73)*100)+'vw,'+((y-.30)*100)+'vh)';
+       star.style.setProperty('--disc',diameter+'px');
+       star.style.setProperty('--star-alpha',1-smooth(1.32,1.65,t));
      }
      if(projectedSole<1.17*h){
        c.save();c.globalAlpha=reveal;
@@ -922,11 +924,20 @@ window.addEventListener('bravovic:product-received', async () => {
     const elapsed = Math.max(0, (now - start) / 1000);
     const time = offset + elapsed;
     const inside=Math.max(0,time-enterCanal);
-    if(inside>0 && neuronReady && revealStart===undefined)revealStart=time;
+    if(time>=revealAt && neuronReady && revealStart===undefined)revealStart=time;
     if(!neuronReady && inside>3)return go();
     const progress=revealStart===undefined?0:(time-revealStart)/revealDuration;
-    if(inside>0)neuronFrame.style.opacity=smooth(0,1,progress);
+    if(progress>0){
+      // The center opens first. Leave the canal walls visible in the periphery.
+      const radius=130*smooth(0,1,progress)-24;
+      const feather='radial-gradient(ellipse farthest-corner at center, black '+radius+'%, transparent '+(radius+53)+'%)';
+      neuronFrame.style.maskImage=feather;
+      neuronFrame.style.webkitMaskImage=feather;
+      neuronFrame.style.opacity=smooth(0,.49,progress);
+    }
     if(progress>=1){
+      neuronFrame.style.maskImage='none';
+      neuronFrame.style.webkitMaskImage='none';
       neuronFrame.inert=false;
       neuronFrame.style.pointerEvents='auto';
       neuronFrame.focus({preventScroll:true});
