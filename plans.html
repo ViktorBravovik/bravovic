@@ -1233,11 +1233,7 @@ window.addEventListener('bravovic:product-received', async () => {
     introCta.addEventListener("click", enterEarth);
   }
 
-  /* ---------- free plans form ----------
-     The page is static, so addresses are collected by a form service. Put its
-     URL in PLANS_ENDPOINT. While it is empty nothing is sent or saved and the
-     form says so. */
-  var PLANS_ENDPOINT = ""; // Set to the service that delivers the plan.
+  /* Free plans are fulfilled server-side. */
   var plansForm = document.getElementById("plansForm");
   var plansNote = document.getElementById("plansNote");
   var previewFlight = new URLSearchParams(location.search).get("preview") === "flight";
@@ -1254,48 +1250,45 @@ window.addEventListener('bravovic:product-received', async () => {
       window.dispatchEvent(new Event("bravovic:product-received"));
       return;
     }
-    if (!PLANS_ENDPOINT){
-      plansNote.innerHTML = 'Email sign-up opens soon. For now, <a href="https://ig.me/m/bravoviktorrr" target="_blank" rel="noopener">text me on Instagram</a> and I\'ll send it.';
-      return;
-    }
-    window.dispatchEvent(new Event("bravovic:prepare-flight"));
     var button = plansForm.querySelector("button");
-    button.disabled = true;
-    plansNote.textContent = "Sending…";
-    fetch(PLANS_ENDPOINT, {
-      method: "POST",
-      headers: { "Accept": "application/json" },
-      body: new FormData(plansForm)
-    }).then(function(r){
-      if (!r.ok) throw new Error("status " + r.status);
-      return r.json();
-    }).then(function(result){
-      if (result.delivered === true) {
-        plansForm.reset();
-        plansNote.textContent = "Your plan was sent. Starting the flight…";
-        window.dispatchEvent(new Event("bravovic:product-received"));
+    if (button.disabled) return;
+    button.disabled=true;
+    plansNote.textContent="Sending…";
+    window.dispatchEvent(new Event("bravovic:prepare-flight"));
+    fetch("/api/plan", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({email:plansForm.elements.email.value.trim(),plan:plansPlanField.value})
+    }).then(async function(response){
+      if (response.status===503) {
+        plansNote.innerHTML='Email delivery is unavailable. <a href="https://ig.me/m/bravoviktorrr" target="_blank" rel="noopener">Request the plan on Instagram</a>.';
+        button.disabled=false;
         return;
       }
-      if (typeof result.downloadUrl !== "string" || !result.downloadUrl.trim()) {
-        throw new Error("Product delivery was not confirmed");
+      if (!response.ok) throw Error();
+      var result=await response.json();
+      if (result.delivered!==true) {
+        var file=new URL(result.downloadUrl,location.href);
+        if (!result.downloadUrl || (file.origin!==location.origin && file.protocol!=="https:")) throw Error();
+        var download=await fetch(file,{credentials:"omit",referrerPolicy:"no-referrer"});
+        if (!download.ok) throw Error();
+        var pdf=await download.blob();
+        if (await pdf.slice(0,5).text()!=="%PDF-" || !(await pdf.slice(-1024).text()).includes("%%EOF")) throw Error();
+        var link=document.createElement("a");
+        link.href=URL.createObjectURL(pdf);
+        link.download="Speak-clearly-on-camera.pdf";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(function(){URL.revokeObjectURL(link.href)},60000);
       }
-      var url = new URL(result.downloadUrl, location.href);
-      if (url.protocol !== "https:" && url.origin !== location.origin) {
-        throw new Error("Invalid plan URL");
-      }
-      var link = document.createElement("a");
-      link.href = url.href;
-      link.target = "_blank";
-      link.rel = "noopener";
-      link.textContent = "Open your free plan";
-      link.addEventListener("click", function(){
-        window.dispatchEvent(new Event("bravovic:product-received"));
-      }, { once: true });
       plansForm.reset();
-      plansNote.replaceChildren(link);
+      plansNote.textContent=result.delivered ? "Your plan was sent." : "Your download has started.";
+      window.dispatchEvent(new Event("bravovic:product-received"));
     }).catch(function(){
-      plansNote.textContent = "That didn't go through. Please try again, or text me on Instagram.";
-    }).then(function(){ button.disabled = false; });
+      plansNote.textContent="We couldn't confirm delivery. Please try again.";
+      button.disabled=false;
+    });
   });
 })();
 </script>
