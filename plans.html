@@ -474,6 +474,10 @@ html.intro .logo, html.intro .plans-intro, html.intro .plans-grid, html.intro .f
 <style>.top-star{visibility:hidden}.earth-loading body,.earth-intro-ready body{background:#000}.earth-loading #sky,.earth-intro-ready #sky{visibility:hidden}
 .intro-hit{left:73%;top:30%}
 .intro-hit::before{content:"";position:absolute;left:50%;top:50%;width:var(--disc,16px);height:var(--disc,16px);border-radius:50%;transform:translate(-50%,-50%);background:#f4faff;box-shadow:0 0 18px 6px #9ac9ff,0 0 50px 13px #3769bb99}
+@keyframes starlight{0%,100%{filter:brightness(1)}50%{filter:brightness(1.17) drop-shadow(0 0 6px #96caff66)}}
+@media(prefers-reduced-motion:no-preference){
+  .intro-hit:not(.gone)::before{animation:starlight 3.6s ease-in-out infinite}
+}
 .earth-intro-ready .intro-hit.gone{animation:none;opacity:var(--star-alpha,1)}
 .earth-loading .intro-hit,.earth-loading .intro-cta{pointer-events:none}
 .intro-cta{left:50%;top:50%;transform:translate(-50%,-50%);border:0;background:none;cursor:pointer;font:700 clamp(2rem,7vw,5rem)/1 "Instrument Sans",sans-serif;letter-spacing:.16em;color:#edf5ff;padding:14px;transition:opacity .24s ease;animation:cta-in 1s ease-out both}
@@ -569,6 +573,7 @@ const feet=[0.07763,-0.302054],border=[[0.166888,-0.371906],[0.167864,-0.372037]
 const starDistance=t=>curve(t,[[.53,0],[.9,.045],[1.37,.423],[1.84,.837],[2.53,1.078],[3.18,1.296],[3.95,1.386],[6.81,1.445]]);
 function space(c,w,h,t,stars,visibility=1,blue=1){
 
+ if(visibility<=0)return;
  const dim=Math.min(w,h), screen=Math.max(w,h), lift=smooth(.32,1.11,t),peak=1.55*smooth(1.97,2.3,t)+1.73*smooth(.99,1.31,t)*(1-smooth(1.55,1.97,t)),delta=starDistance(t);
  // Anchor both speeds at the form so the next flight resumes on the same stars.
  const origin=starDistance(landingTime);
@@ -591,7 +596,7 @@ function space(c,w,h,t,stars,visibility=1,blue=1){
    const dx=ray*w*scale,dy=s.y*h*.99/z*scale,x=focusX+dx,y=focusY+dy;
    if(x<-.12*w||x>1.12*w||y<-.12*h||y>1.12*h)continue;
    const radius=unit*(.65+1.8*s.size)/(.32+z*1.66), r=mix((.73+.54*s.size)*Math.max(1,unit),mix(Math.min(radius,1.65*unit),radius,smooth(1.97,2.6,t)),visibility), streak=.037*peak/(z+.051);
-   c.globalAlpha=mix(.32+.34*s.size,.22+.7*s.size,visibility)*(.91+.09*Math.cos(s.phase+t*2))*smooth(1.025,.73,z)*(.34+.66*lift);
+   c.globalAlpha=visibility*(.22+.7*s.size)*(.91+.09*Math.cos(s.phase+t*2))*smooth(1.025,.73,z)*(.34+.66*lift);
    c.fillStyle=c.strokeStyle=`rgb(${255-105*blue},${255-51*blue},255)`;
    if(streak>.003){
      c.lineWidth=r*.91;c.beginPath();c.moveTo(x,y);c.lineTo(x-dx*streak,y-dy*streak);c.stroke();
@@ -722,7 +727,14 @@ function warmEar(){
   catch(error){console.warn(error)}
 }
 document.addEventListener('DOMContentLoaded',warmEar,{once:true});
-const enterCanal=8.105, revealAt=7.975, revealDuration=enterCanal+.62-revealAt;
+const enterCanal=8.105, revealAt=7.775, revealDuration=.83;
+// Integrate a gentle 1x to 1.25x speed ramp only during the macro shot.
+function earTime(time){
+  const dt=Math.max(0,time-7.47), ramp=.16;
+  const advance=time+.25*(dt<ramp ? dt*dt/(2*ramp) : dt-ramp/2);
+  const depth=advance-enterCanal;
+  return depth>0 ? enterCanal+.24*(1-Math.exp(-depth/.24)) : advance;
+}
 function makeShot({person,globe}){
  const stars=buildSky(),portrait=portraitLayer(person);
  let draw;
@@ -939,11 +951,11 @@ window.addEventListener('bravovic:product-received', async () => {
     const progress=revealStart===undefined?0:(time-revealStart)/revealDuration;
     if(progress>0){
       // The center opens first. Leave the canal walls visible in the periphery.
-      const radius=130*smooth(0,1,progress)-24;
+      const radius=126*smooth(0,1,progress)-20;
       const feather='radial-gradient(ellipse farthest-corner at center, black '+radius+'%, transparent '+(radius+53)+'%)';
       neuronFrame.style.maskImage=feather;
       neuronFrame.style.webkitMaskImage=feather;
-      neuronFrame.style.opacity=smooth(0,.49,progress);
+      neuronFrame.style.opacity=smooth(0,.55,progress);
     }
     if(progress>=1){
       neuronFrame.style.maskImage='none';
@@ -958,7 +970,7 @@ window.addEventListener('bravovic:product-received', async () => {
       return;
     }
     // Ease forward inside the passage while the live page comes into view.
-    const cameraTime=inside ? enterCanal+.24*(1-Math.exp(-inside/.24)) : time;
+    const cameraTime=earTime(time);
     skip.style.opacity=1-smooth(6.65,7.35,time);
     try {
       paint(canvas, cameraTime, Boolean(introCanvas));

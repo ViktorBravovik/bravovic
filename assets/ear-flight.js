@@ -70,11 +70,17 @@ window.buildEarFlight = function(texture) {
   shader(gl.FRAGMENT_SHADER,`#version 300 es
   precision highp float;
   uniform sampler2D skin;
+  uniform vec3 periphery;
   in vec3 uv;
   in vec3 world;
   out vec4 color;
   void main(){
-    vec4 pixel=texture(skin,uv.xy);
+    vec2 edge=gl_FragCoord.xy/periphery.xy*2.-1.;
+    float blur=periphery.z*smoothstep(.22,1.12,length(edge));
+    vec2 delta=(uv.xy-vec2(910./1670.,485./941.))*.022*blur;
+    vec4 pixel=texture(skin,uv.xy)*.4
+      +.2*(texture(skin,uv.xy-delta)+texture(skin,uv.xy+delta))
+      +.1*(texture(skin,uv.xy-2.*delta)+texture(skin,uv.xy+2.*delta));
     vec3 n=normalize(cross(dFdx(world),dFdy(world)));
     float d=uv.z;
     float light=.77+.28*dot(n,normalize(vec3(-.4,-.6,.7)));
@@ -83,6 +89,8 @@ window.buildEarFlight = function(texture) {
     // Scattered light softens the near edge of the passage.
     rgb=mix(rgb,vec3(.19,.075,.043),smoothstep(0.,90.,d)*.58);
     rgb=mix(rgb,vec3(3.,7.,13.)/255.,smoothstep(2.,183.,d));
+    // Cool reflected light grows behind the first bend of the lumen.
+    rgb+=vec3(.028,.098,.19)*smoothstep(0.,205.,d) + vec3(.012,.035,.065)*exp(-dot(world.xy,world.xy)/2800.);
     color=vec4(rgb,pixel.a);
   }`);
   gl.linkProgram(program);
@@ -101,7 +109,7 @@ window.buildEarFlight = function(texture) {
   gl.generateMipmap(gl.TEXTURE_2D);
   gl.enable(gl.DEPTH_TEST);
   const eye=gl.getUniformLocation(program,'camera'),lens=gl.getUniformLocation(program,'lens');
-  const roll=gl.getUniformLocation(program,'roll');
+  const roll=gl.getUniformLocation(program,'roll'),periphery=gl.getUniformLocation(program,'periphery');
   return (ctx,w,h,unit,scale,t)=>{
     if(gl.isContextLost())return false;
     if(surface.width!==w||surface.height!==h){
@@ -114,6 +122,7 @@ window.buildEarFlight = function(texture) {
     // Roll around the viewing ray, returning level at the canal entrance.
     const phase=min(1,max(0,(t-7.16)/.94));
     const angle=.055*sin(Math.PI*phase)**2;
+    gl.uniform3f(periphery,w,h,min(1,max(0,(t-7.46)/.35)));
     gl.uniform2f(roll,cos(angle),sin(angle));
     gl.uniform3f(eye,x,y,z);gl.uniform2f(lens,2*f/w,-2*f/h);
     gl.clearColor(0,0,0,0);
