@@ -57,13 +57,15 @@ window.buildEarFlight = function(texture) {
   layout(location=1) in vec3 mapping;
   uniform vec3 camera;
   uniform vec2 lens;
+  uniform vec2 roll;
   out vec3 uv;
   out vec3 world;
   void main(){
     world=point;uv=mapping;
     vec3 v=point-camera;
     float w=-v.z;
-    gl_Position=vec4(v.xy*lens,w*1.00001-.5,w);
+    vec2 view=mat2(roll.x,roll.y,-roll.y,roll.x)*v.xy;
+    gl_Position=vec4(view*lens,w*1.00001-.5,w);
   }`);
   shader(gl.FRAGMENT_SHADER,`#version 300 es
   precision highp float;
@@ -99,6 +101,7 @@ window.buildEarFlight = function(texture) {
   gl.generateMipmap(gl.TEXTURE_2D);
   gl.enable(gl.DEPTH_TEST);
   const eye=gl.getUniformLocation(program,'camera'),lens=gl.getUniformLocation(program,'lens');
+  const roll=gl.getUniformLocation(program,'roll');
   return (ctx,w,h,unit,scale,t)=>{
     if(gl.isContextLost())return false;
     if(surface.width!==w||surface.height!==h){
@@ -108,6 +111,10 @@ window.buildEarFlight = function(texture) {
     const f=.68*unit;
     const z=t<7.9?f/scale:110-550*(t-7.9);
     const [x,y]=bend(max(0,-z));
+    // Roll around the viewing ray, returning level at the canal entrance.
+    const phase=min(1,max(0,(t-7.16)/.94));
+    const angle=.055*sin(Math.PI*phase)**2;
+    gl.uniform2f(roll,cos(angle),sin(angle));
     gl.uniform3f(eye,x,y,z);gl.uniform2f(lens,2*f/w,-2*f/h);
     gl.clearColor(0,0,0,0);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
