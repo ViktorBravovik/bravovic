@@ -712,7 +712,7 @@ function warmEar(){
   catch(error){console.warn(error)}
 }
 document.addEventListener('DOMContentLoaded',warmEar,{once:true});
-const flightEnd=8.46;
+const enterCanal=8.105, revealDuration=.62;
 function makeShot({person,globe}){
  const stars=buildSky(),portrait=portraitLayer(person);
  let draw;
@@ -870,8 +870,23 @@ function moveIntro(now) {
   if (progress < 1) requestAnimationFrame(moveIntro);
 
 }
+// Keep the live destination mounted through the dissolve and interaction.
+let neuronFrame, neuronReady=false;
+function preloadNeurons(){
+  if(neuronFrame)return;
+  neuronFrame=document.createElement('iframe');
+  neuronFrame.title='Choose any neuron';
+  neuronFrame.inert=true;
+  neuronFrame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:1001;opacity:0;pointer-events:none;background:#03070d';
+  neuronFrame.addEventListener('load',()=>{
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{neuronReady=true}));
+  },{once:true});
+  neuronFrame.src=destination;
+  document.body.append(neuronFrame);
+}
 window.addEventListener('bravovic:approach-earth', () => {
   entranceStart = performance.now();
+  preloadNeurons();
   if (introCanvas) requestAnimationFrame(moveIntro);
 });
 document.addEventListener('DOMContentLoaded', mountEarth, {once:true});
@@ -879,12 +894,10 @@ window.addEventListener('bravovic:product-received', async () => {
   if (started) return;
   started = true;
   const go = () => location.assign(destination);
-  const hint=document.createElement('link');
-  hint.rel='prefetch';hint.as='document';hint.href=destination;
-  document.head.append(hint);
   const paint = await prepare();
   if (!paint || (motion.matches && !isDemo)) return go();
 
+  preloadNeurons();
   const canvas = introCanvas || document.createElement('canvas');
   const page = document.querySelector('main.page');
   const skip = document.createElement('a');
@@ -904,17 +917,30 @@ window.addEventListener('bravovic:product-received', async () => {
   addEventListener('resize', resize);
   const start = performance.now();
   const offset = introCanvas ? introTime : 0;
+  let revealStart;
   function frame(now) {
     const elapsed = Math.max(0, (now - start) / 1000);
     const time = offset + elapsed;
-    if (time >= flightEnd) {
-      canvas.style.background="#03070d";
-      canvas.getContext("2d").clearRect(0,0,canvas.width,canvas.height);
-      return go();
+    const inside=Math.max(0,time-enterCanal);
+    if(inside>0 && neuronReady && revealStart===undefined)revealStart=time;
+    if(!neuronReady && inside>3)return go();
+    const progress=revealStart===undefined?0:(time-revealStart)/revealDuration;
+    if(inside>0)neuronFrame.style.opacity=smooth(0,1,progress);
+    if(progress>=1){
+      neuronFrame.inert=false;
+      neuronFrame.style.pointerEvents='auto';
+      neuronFrame.focus({preventScroll:true});
+      document.title='Choose any neuron';
+      removeEventListener('resize',resize);
+      skip.remove();
+      canvas.remove();
+      return;
     }
+    // Ease forward inside the passage while the live page comes into view.
+    const cameraTime=inside ? enterCanal+.24*(1-Math.exp(-inside/.24)) : time;
     skip.style.opacity=1-smooth(6.65,7.35,time);
     try {
-      paint(canvas, time, Boolean(introCanvas));
+      paint(canvas, cameraTime, Boolean(introCanvas));
       page.style.opacity = 1 - smooth(0,.83,elapsed);
     } catch {
       return go();
