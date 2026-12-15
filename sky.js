@@ -60,6 +60,7 @@
   function smooth(v){ v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }
 
   function draw(now){
+    if(document.documentElement.classList.contains("earth-intro-ready"))return;
     var t = now - startTime;
     // on a computer the sky leans a few pixels away from the cursor
     var tx = 0, ty = 0;

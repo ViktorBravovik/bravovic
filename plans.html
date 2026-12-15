@@ -355,7 +355,11 @@ html.intro, html.intro body{ overflow:hidden; }
 @media(prefers-reduced-motion:reduce){.offer-in{animation:none}}
 
 html.departing .page,html.departing .foot{opacity:0;pointer-events:none}
-html.departing .page,html.departing .foot{transition:opacity 1.55s cubic-bezier(.42,0,.35,1)}
+html.departing .page,html.departing .foot{transition:opacity .96s cubic-bezier(.42,0,.35,1)}
+html.departing .plans-intro{opacity:0;transition:opacity .56s ease-out}
+html.departing,html.departing body{overflow:hidden;background:#03070d}
+.intro-hit,.intro-cta,.plans-form .cta{touch-action:manipulation}
+@media(prefers-reduced-motion:reduce){html.departing .page,html.departing .foot,html.departing .plans-intro{transition:none}}
 @media(prefers-reduced-motion:reduce){.page,.foot{transition:none}}
 html.intro .logo, html.intro .plans-intro, html.intro .plans-grid, html.intro .foot{ opacity:0; pointer-events:none; }
 /* the camera. The whole page is the scene; scaling it around the star is the
@@ -429,7 +433,7 @@ html.intro .logo, html.intro .plans-intro, html.intro .plans-grid, html.intro .f
   max-width:16rem;
   min-width:0;
   font:inherit;
-  font-size:0.98rem;
+  font-size:max(16px,.98rem);
   color:var(--fg);
   background:#101114;
   border:1px solid rgba(244,241,234,0.22);
@@ -852,9 +856,11 @@ function prepare() {
 const landingTime = 1.97;
 if (!motion.matches || isDemo) document.documentElement.classList.add('earth-loading');
 function sizeCanvas(canvas) {
-  const ratio = Math.min(devicePixelRatio || 1, 1.75, 1800 / Math.max(innerWidth, innerHeight));
-  canvas.width = Math.round(innerWidth * ratio);
-  canvas.height = Math.round(innerHeight * ratio);
+  const small=matchMedia('(pointer:coarse)').matches;
+  const ratio=Math.min(devicePixelRatio||1,small?1.35:1.75,(small?1280:1800)/Math.max(innerWidth,innerHeight));
+  const width=Math.round(innerWidth*ratio),height=Math.round(innerHeight*ratio);
+  if(canvas.width!==width)canvas.width=width;
+  if(canvas.height!==height)canvas.height=height;
 }
 window.addEventListener('bravovic:prepare-flight', prepare);
 let introTime = .98;
@@ -885,6 +891,9 @@ async function mountEarth() {
   hit.setAttribute('aria-label','Click star to start the flight');
   caption.textContent = 'CLICK STAR';
   resize();
+  // Compile the globe shader before the first tap, on the hidden canvas.
+  introPaint(introCanvas,0,true);
+  drawIntro();
   document.documentElement.classList.add('earth-intro-ready');
   document.documentElement.classList.remove('earth-loading');
   addEventListener('resize',resize);
@@ -905,7 +914,7 @@ function preloadNeurons(){
   neuronFrame=document.createElement('iframe');
   neuronFrame.title='Choose any neuron';
   neuronFrame.inert=true;
-  neuronFrame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:1001;opacity:0;pointer-events:none;background:#03070d';
+  neuronFrame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:1001;opacity:0;pointer-events:none;color-scheme:dark;background:#03070d';
   neuronFrame.addEventListener('load',()=>{
     requestAnimationFrame(()=>requestAnimationFrame(()=>{neuronReady=true}));
   },{once:true});
@@ -914,20 +923,35 @@ function preloadNeurons(){
 }
 window.addEventListener('bravovic:approach-earth', () => {
   entranceStart = performance.now();
-  preloadNeurons();
+  // Avoid initializing the second WebGL site during the star flight.
   if (introCanvas) requestAnimationFrame(moveIntro);
+  setTimeout(preloadNeurons,5050);
 });
 document.addEventListener('DOMContentLoaded', mountEarth, {once:true});
 window.addEventListener('bravovic:product-received', async () => {
   if (started) return;
   started = true;
+  const page = document.querySelector('main.page');
+  page.inert=true;
+  const faded=new Promise(resolve=>{
+    function finish(event){
+      if(event && (event.target!==page || event.propertyName!=='opacity'))return;
+      page.removeEventListener('transitionend',finish);
+      clearTimeout(timer);
+      resolve();
+    }
+    const timer=setTimeout(finish,motion.matches?0:1080);
+    page.addEventListener('transitionend',finish);
+    document.documentElement.classList.add('departing');
+  });
+  await faded;
+  document.getElementById('plansForm').reset();
   const go = () => location.assign(destination);
   const paint = await prepare();
   if (!paint || (motion.matches && !isDemo)) return go();
 
   preloadNeurons();
   const canvas = introCanvas || document.createElement('canvas');
-  const page = document.querySelector('main.page');
   const skip = document.createElement('a');
   canvas.className = 'flight-backdrop visible';
   canvas.setAttribute('aria-hidden', 'true');
@@ -938,14 +962,11 @@ window.addEventListener('bravovic:product-received', async () => {
   if (!introCanvas) page.before(canvas);
   document.body.append(skip);
   skip.focus({ preventScroll: true });
-  page.inert = true;
-  document.documentElement.classList.add('departing');
   skip.style.opacity='0';
-  setTimeout(()=>document.getElementById('plansForm').reset(),1600);
-
   const resize = () => sizeCanvas(canvas);
-  if (!introCanvas) resize();
-  addEventListener('resize', resize);
+  resize();
+  if(introCanvas)paint(canvas,introTime,true);
+  addEventListener('resize',resize);
   const start = performance.now();
   const offset = introCanvas ? introTime : 0;
   let revealStart;
@@ -1264,6 +1285,7 @@ window.addEventListener('bravovic:product-received', async () => {
     }
     var button = plansForm.querySelector("button");
     if (button.disabled) return;
+    plansForm.elements.email.blur();
     button.disabled=true;
     plansNote.textContent="";
     plansForm.setAttribute("aria-busy","true");
@@ -1283,12 +1305,19 @@ window.addEventListener('bravovic:product-received', async () => {
         var pdf=await download.blob();
         if (await pdf.slice(0,5).text()!=="%PDF-" || !(await pdf.slice(-1024).text()).includes("%%EOF")) throw Error();
         var link=document.createElement("a");
-        link.href=URL.createObjectURL(pdf);
+        // Keep PDF viewers in a separate browsing context if download is ignored.
+        var sink=document.createElement("iframe");
+        sink.name="plan-download";
+        sink.hidden=true;
+        sink.setAttribute("aria-hidden","true");
+        document.body.append(sink);
+        link.target=sink.name;
+        link.href=URL.createObjectURL(pdf.slice(0,pdf.size,"application/octet-stream"));
         link.download="Speak clearly on camera.pdf";
         document.body.append(link);
         link.click();
         link.remove();
-        setTimeout(function(){URL.revokeObjectURL(link.href)},60000);
+        setTimeout(function(){URL.revokeObjectURL(link.href);sink.remove()},60000);
       }
       plansForm.removeAttribute("aria-busy");
       window.dispatchEvent(new Event("bravovic:product-received"));
