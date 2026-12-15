@@ -51,10 +51,11 @@
 :root{--note-top:12px;--voice-height:68px;--caption-space:38px}
 #message{position:fixed;top:var(--note-top);left:50%;transform:translateX(-50%);width:min(94vw,540px);z-index:5;pointer-events:none;text-align:center}
 #portfolio.is-focused ~ #message{display:none}
-#pause{display:grid;place-items:center;margin:auto;padding:0;width:48px;height:var(--voice-height);background:none;border:0;cursor:pointer;pointer-events:auto}
+#pause{display:grid;place-items:center;margin:auto;padding:0;width:84px;height:var(--voice-height);background:none;border:0;cursor:pointer;pointer-events:auto}
 #pause:disabled{opacity:1;cursor:default}
-#wave{height:100%;display:flex;align-items:flex-end;gap:4px}
-#wave i{width:5px;height:100%;background:#fff5e4;border-radius:5px;transform-origin:bottom;transition:transform 75ms linear}
+#wave{height:100%;display:flex;align-items:center;gap:5px;filter:drop-shadow(0 0 5px #69caff66)}
+#wave i{width:4px;height:100%;background:#fff;border-radius:5px;transition:height 75ms linear}
+#wave i:nth-child(even){background:rgba(139,221,255,.66)}
 #caption{margin:6px 0 0;font:500 16px/1.22 var(--sans);color:var(--text);text-wrap:balance;transition:opacity .38s}
 .complete #caption{opacity:0}
 #offers{top:calc(var(--note-top) + var(--voice-height) + var(--caption-space));bottom:auto;pointer-events:none}
@@ -62,10 +63,10 @@
 #offers button.revealed{opacity:1;visibility:visible}
 #offers button{line-height:42px}
 @media(max-width:620px){:root{--note-top:8px;--voice-height:62px;--caption-space:48px}#caption{font-size:15px}}
-@media(max-width:380px){.brand-stage{display:none}}
+@media(max-width:540px){.brand-stage{display:none}}
 @media(max-height:509px){:root{--note-top:2px;--voice-height:44px;--caption-space:30px}#caption{font-size:13px}#offers button{line-height:34px}}
 @media(prefers-reduced-motion:reduce){#wave i,#offers button,#caption{transition:none}}
 @media(prefers-reduced-motion:no-preference){
  #pause.awaiting-tap #wave{animation:invite 1.8s ease-in-out infinite}
- @keyframes invite{50%{opacity:.6;transform:scale(1.12)}}
+ @keyframes invite{50%{transform:scale(1.06)}}
 }

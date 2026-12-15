@@ -20,15 +20,14 @@ const script=[
 let voice;
 const button=$('#pause');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const idle=[.17,.32,.48,.29,.14];
-const peak=[.48,.81,1,.72,.4];
+const profile=[.30,.45,.86,.63,1,.63,.86,.45,.30];
 function draw(){
  const cursor=Math.round(voice.currentTime*100);
  bars.forEach((bar,i)=>{
-   const j=cursor-2*i;
+   const j=cursor-2*Math.abs(4-i);
    const amplitude=((levels[j]||0)+(levels[j-1]||0))/510;
-   const height=voice.paused||reduced ? idle[i] : .08+amplitude*(peak[i]-.08);
-   bar.style.transform='scaleY('+height+')';
+   const height=profile[i]*(voice.paused||reduced ? .86 : .37+.63*amplitude);
+   bar.style.height=(100*height)+'%';
  });
 }
 let started=false,ready=false,finished=false,paused=false,previous='',frame;
