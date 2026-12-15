@@ -780,7 +780,6 @@ window.NR = window.NR || {};
   document.querySelector('#free').onclick=()=>openCard(HEAD_FROM);
   function openCheckout(){
     checkout.showModal();
-    window.dispatchEvent(new Event('bravovic:checkout-open'));
   }
   document.querySelector('#unlock').onclick=()=>openCheckout();
   document.querySelector('#dismiss').onclick=()=>checkout.close();

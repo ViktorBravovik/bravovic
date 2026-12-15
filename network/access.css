@@ -113,17 +113,8 @@
 #checkout::backdrop{background:linear-gradient(to left,#0008,transparent 55%)}
 #checkout h2{font-size:clamp(29px,4vw,38px)}
 .offer-benefits{padding-inline-start:20px;line-height:1.6;color:#b8cad9}
-[data-offer-voice].reading span{opacity:.38}
-[data-offer-voice].reading .spoken{opacity:1;color:#f4f0e8}
-#message.checkout-speaking #wave i{animation:checkout-wave .65s ease-in-out infinite alternate}
-#message.checkout-speaking #wave i:nth-child(3n+1){animation-delay:-.32s}
-#message.checkout-speaking #wave i:nth-child(3n+2){animation-delay:-.49s}
-@keyframes checkout-wave{from{transform:scaleY(.25)}to{transform:scaleY(.82)}}
 @media(max-width:850px){
   #checkout{width:100%;max-height:calc(100dvh - var(--note-top) - var(--voice-height) - 18px);height:auto;margin:auto 0 0}
   #checkout::backdrop{background:linear-gradient(to top,#0009,transparent 90%)}
   body:has(#checkout[open]) #message #caption{visibility:hidden}
-}
-@media(prefers-reduced-motion:reduce){
-  #message.checkout-speaking #wave i{animation:none}
 }
