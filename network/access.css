@@ -31,16 +31,6 @@
 }
 @media(prefers-reduced-motion:reduce){#checkout[open]{animation:none}}
 .app-card{max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain}
-#message{position:fixed;top:var(--note-top);z-index:5;left:50%;transform:translateX(-50%);width:min(94vw,560px);text-align:center;font:500 16px var(--sans);pointer-events:none}
-#portfolio.is-focused ~ #message{display:none}
-body:has(#message:not([hidden])) .portfolio-subline{visibility:hidden}
-.voice-row{display:flex;align-items:center;justify-content:center;gap:6px}
-#wave{height:var(--wave-size);width:auto;aspect-ratio:1.11}
-#message button{display:grid;place-items:center;pointer-events:auto;background:none;border:0;color:#bad8ed;font-size:21px;width:40px;height:42px;cursor:pointer}
-#pause::before{content:'';width:5px;height:15px;border-inline:4px solid var(--signal)}
-#pause[aria-label^=Resume]::before{width:0;height:0;border:8px solid transparent;border-left:13px solid var(--signal);margin-left:8px}
-#timer{font-size:12px;color:var(--membrane);font-variant-numeric:tabular-nums}
-#caption{line-height:1.28;text-wrap:balance;margin:2px 0;color:var(--text)}
 #checkout .price{margin:0;padding:12px 0}
 #checkout .total{margin-top:auto;font-size:20px}
 .wallet,#checkout details{padding:12px;border-radius:12px;border:1px solid #ffffff35;margin-bottom:12px}
@@ -54,21 +44,27 @@ body:has(#message:not([hidden])) .portfolio-subline{visibility:hidden}
 .card-fields div:nth-child(-n+3){grid-column:1/-1}
 .card-fields div:nth-child(5),.card-fields div:nth-child(7){border-left:1px solid #a6c8e242}
 .card-fields span{display:block;margin-top:5px;color:#94a8be;font-size:14px}
-@media(max-height:510px){#message{font-size:14px}.portfolio-header{visibility:hidden}}
 #checkout #dismiss{position:sticky;top:0;z-index:1;background:#102336}
 #checkout details[open]{scroll-margin:54px 0 10px}
 @media(max-width:480px){#caption{padding:0 10px;font-size:15px}}
 
-:root{--note-top:14px;--wave-size:clamp(72px,12vh,126px);--caption-space:32px}
-#offers{top:calc(var(--note-top) + var(--wave-size) + var(--caption-space));bottom:auto}
+:root{--note-top:12px;--voice-height:68px;--caption-space:38px}
+#message{position:fixed;top:var(--note-top);left:50%;transform:translateX(-50%);width:min(94vw,540px);z-index:5;pointer-events:none;text-align:center}
+#portfolio.is-focused ~ #message{display:none}
+#pause{display:grid;place-items:center;margin:auto;padding:0;width:48px;height:var(--voice-height);background:none;border:0;cursor:pointer;pointer-events:auto}
+#pause:disabled{opacity:1;cursor:default}
+#wave{height:100%;display:flex;align-items:flex-end;gap:4px}
+#wave i{width:5px;height:100%;background:#fff5e4;border-radius:5px;transform-origin:bottom;transition:transform 75ms linear}
+#caption{margin:6px 0 0;font:500 16px/1.22 var(--sans);color:var(--text);text-wrap:balance;transition:opacity .38s}
+.complete #caption{opacity:0}
+#offers{top:calc(var(--note-top) + var(--voice-height) + var(--caption-space));bottom:auto;opacity:0;visibility:hidden;transition:opacity .75s ease}
+.show-offers #offers{opacity:1;visibility:visible}
 #offers button{line-height:42px}
-#message .voice-row{position:relative;gap:14px}
-#timer{position:absolute;top:calc(50% + 16px);left:calc(50% - var(--wave-size)*.555 - 34px);transform:translateX(-50%)}
-#pause{transform:translateY(-5px)}
-#caption{margin:3px auto 0}
-#message:not([hidden]){background:radial-gradient(ellipse,#03070df5,transparent 76%)}
-#portfolio.is-scrolled #offers{background:#03070de6;border-radius:26px}
-@media(max-width:720px){:root{--note-top:40px;--caption-space:50px}}
-@media(max-height:510px){:root{--note-top:2px;--wave-size:52px;--caption-space:27px}#offers button{line-height:32px;font-size:13px}}
-body:has(#message[hidden]) #offers{top:calc(var(--note-top) + var(--wave-size)*.5);transition:top .45s ease}
-@media(max-height:510px){body:has(#message[hidden]) #offers{top:8px}}
+@media(max-width:620px){:root{--note-top:8px;--voice-height:62px;--caption-space:48px}#caption{font-size:15px}}
+@media(max-width:380px){.brand-stage{display:none}}
+@media(max-height:509px){:root{--note-top:2px;--voice-height:44px;--caption-space:30px}#caption{font-size:13px}#offers button{line-height:34px}}
+@media(prefers-reduced-motion:reduce){#wave i,#offers,#caption{transition:none}}
+@media(prefers-reduced-motion:no-preference){
+ #pause.awaiting-tap #wave{animation:invite 1.8s ease-in-out infinite}
+ @keyframes invite{50%{opacity:.6;transform:scale(1.12)}}
+}

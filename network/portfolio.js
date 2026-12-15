@@ -244,7 +244,6 @@ window.NR = window.NR || {};
   // reaches up to the first letter, and the energy that arrives there lights the whole headline.
   const HEAD_FROM = 0;
   const headlineEl = document.getElementById('headline');
-  const sublineEl = document.getElementById('subline');
   // every letter in its own span, so the opening can light the headline letter by letter
   (()=>{
     const text = headlineEl.textContent; headlineEl.textContent = '';
@@ -270,7 +269,7 @@ window.NR = window.NR || {};
   // The headline rests on that tip: its first letter sits on the end of the dendrite. It is as large as
   // fits between the tip and the right edge, up to HEAD_MAX. Where the tip is off screen (a phone),
   // the headline stays on screen and the line runs from the tip to the first letter.
-  const HEAD_MAX = 72, HEAD_MARGIN = 16, HEAD_GAP = 34, SUB_GAP = 14;
+  const HEAD_MAX = 72, HEAD_MARGIN = 16, HEAD_GAP = 34;
   const sizeCam = camera.clone();
   let headSizedFor = '', letterX = 0, letterY = 0, headWidth = 0;
   const headScreen = { x:0, y:0 };
@@ -304,11 +303,8 @@ window.NR = window.NR || {};
     const x = portraitLayout ? (stage.clientWidth - headWidth) / 2
       : THREE.MathUtils.clamp(headScreen.x - letterX, HEAD_MARGIN, Math.max(HEAD_MARGIN, stage.clientWidth - HEAD_MARGIN - headWidth));
     // the headline floats a short line above the tip, clear of the small neurons of the top row
-    const y = Math.max(headingTop, headScreen.y - letterY - HEAD_GAP);
+    const y = Math.max(stage.clientHeight<510?120:178, headScreen.y - letterY - HEAD_GAP);
     headlineEl.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
-    // the short line that says what this is sits just above the headline, on the same left edge
-    const subX = portraitLayout ? (stage.clientWidth - sublineEl.offsetWidth) / 2 : THREE.MathUtils.clamp(x + 2, HEAD_MARGIN, Math.max(HEAD_MARGIN, stage.clientWidth - HEAD_MARGIN - sublineEl.offsetWidth));
-    sublineEl.style.transform = `translate(${subX.toFixed(1)}px,${(y - sublineEl.offsetHeight - SUB_GAP + headlineEl.offsetHeight*.12).toFixed(1)}px)`;
     const sx = x + letterX, sy = y + letterY;
     headRay.set(sx/stage.clientWidth*2-1, -(sy/stage.clientHeight*2-1), .5).unproject(camera).sub(camera.position).normalize();
     headAnchor.copy(camera.position).addScaledVector(headRay, camera.position.distanceTo(headTip));
@@ -426,8 +422,7 @@ window.NR = window.NR || {};
   // Overview: all ten neurons sit in the middle of the screen, whatever its shape. The camera backs off
   // until every neuron (with its dendrites) fits, then slides so the whole group is centred between the
   // header at the top and the legend at the bottom.
-  const FIT_PAD = 3.1, FIT_X = .93, FIT_BOTTOM = -.91;
-  let headingTop = 0;
+  const FIT_PAD = 3.1, FIT_X = .93, FIT_TOP = .34, FIT_BOTTOM = -.8;
   const fitCam = camera.clone(), fitPoint = new THREE.Vector3();
   let maxScroll = 0, overviewScroll = 0, unitsPerPx = .01;
   function fitBounds(){
@@ -441,9 +436,6 @@ window.NR = window.NR || {};
     return { x0, x1, y0, y1 };
   }
   function fitOverview(){
-    const style=getComputedStyle(document.querySelector("#message"));
-    headingTop=parseFloat(style.top)+parseFloat(getComputedStyle(document.querySelector("#wave")).height)+(stage.clientHeight<510?75:stage.clientWidth<=720?116:98);
-    const FIT_TOP=Math.min(.34,1-2*(headingTop+Math.min(95,stage.clientWidth*.14))/stage.clientHeight);
     fitCam.aspect = camera.aspect; fitCam.fov = camera.fov; fitCam.updateProjectionMatrix();
     const look = new THREE.Vector3(0,3.6,-20), pos = new THREE.Vector3(0,1.5,15);
     let b;
@@ -791,7 +783,6 @@ window.NR = window.NR || {};
     checkout.close();
     closeCard();
     offers.hidden=true;
-    document.querySelector('#subline').textContent='2 available now · 8 included at launch';
     const result=document.querySelector('#result');
     result.textContent='Unlocking…';
     const order=[HEAD_FROM,1];

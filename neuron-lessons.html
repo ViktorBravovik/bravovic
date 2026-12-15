@@ -16,7 +16,6 @@
       <div class="portfolio-brand"><span class="brand-mark"></span><span>BRAIN SYSTEM</span><span class="brand-stage">preview</span></div>
       <div class="portfolio-count"><span id="live-count">01</span> / 10 <span class="count-word">unlocked</span></div>
     </header>
-    <p id="subline" class="portfolio-subline">10 apps for your mind. Try the first free.</p>
     <h1 id="headline" class="portfolio-headline">Choose any neuron</h1>
     <div id="offers">
       <button id="free">Try first app free</button>
@@ -28,12 +27,9 @@
   </div>
 </main>
 <section id="message" hidden aria-label="A note from Viktor">
-  <div class="voice-row">
-    <button id="pause" aria-label="Pause voice"></button>
-    <canvas id="wave" width="444" height="400" role="progressbar" aria-label="Message progress" aria-valuemin="0" aria-valuemax="26"></canvas>
-    <span id="timer">0:26</span>
-    <button id="hide-note" aria-label="Dismiss message">×</button>
-  </div>
+  <button id="pause" aria-label="Pause voice">
+    <span id="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+  </button>
   <p id="caption" aria-live="polite"></p>
 </section>
 <dialog id="checkout" aria-labelledby="offerTitle">
