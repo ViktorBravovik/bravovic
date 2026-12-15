@@ -66,7 +66,7 @@ function tick(){
 }
 function sync(){
  if(!ready||finished)return;
- if(paused||drawer.open||page.classList.contains('is-focused')||document.hidden){
+ if(paused||drawer.open||$('#free-intro').open||page.classList.contains('is-focused')||document.hidden){
    voice.pause();
  }else if(voice.paused&&!voice.ended){
    voice.play().catch(error=>{
@@ -101,6 +101,7 @@ function begin(){
  voice=(parent===window?null:parent.founderVoice) || new Audio('/assets/founder-31.m4a');
  panel.hidden=false;
  draw();
+ observer.observe($('#free-intro'),{attributes:true,attributeFilter:['open']});
  observer.observe(drawer,{attributes:true,attributeFilter:['open']});
  observer.observe(page,{attributes:true,attributeFilter:['class']});
  voice.addEventListener('ended',finish,{once:true});

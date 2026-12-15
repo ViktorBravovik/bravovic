@@ -1027,7 +1027,7 @@ window.addEventListener('bravovic:product-received', async () => {
   });
   faded.then(()=>document.getElementById('plansForm').reset());
   const go = () => location.assign(destination);
-  const paint = await prepare();
+  const paint = introPaint || await prepare();
   if (!paint || (motion.matches && !isDemo)) return go();
 
   prepareDetails();
@@ -1042,7 +1042,7 @@ window.addEventListener('bravovic:product-received', async () => {
   skip.textContent = 'Skip to Choose any neuron';
   if (!introCanvas) page.before(canvas);
   document.body.append(skip);
-  skip.focus({ preventScroll: true });
+  if(!matchMedia("(pointer: coarse)").matches)skip.focus({ preventScroll: true });
   skip.style.opacity='0';
   const resize = () => sizeCanvas(canvas);
   resize();
@@ -1486,6 +1486,7 @@ window.addEventListener('bravovic:product-received', async () => {
   plansForm.addEventListener("submit", function(e){
     e.preventDefault();
     if (previewFlight) {
+      plansForm.elements.email.blur();
       plansForm.querySelector("button").disabled = true;
       window.dispatchEvent(new Event("bravovic:product-received"));
       return;
@@ -1515,19 +1516,31 @@ window.addEventListener('bravovic:product-received', async () => {
         var pdf=await download.blob();
         if (await pdf.slice(0,5).text()!=="%PDF-" || !(await pdf.slice(-1024).text()).includes("%%EOF")) throw Error();
         var link=document.createElement("a");
-        // Keep PDF viewers in a separate browsing context if download is ignored.
-        var sink=document.createElement("iframe");
-        sink.name="plan-download";
-        sink.hidden=true;
-        sink.setAttribute("aria-hidden","true");
-        document.body.append(sink);
-        link.target=sink.name;
-        link.href=URL.createObjectURL(pdf.slice(0,pdf.size,"application/octet-stream"));
+        link.href=URL.createObjectURL(pdf);
         link.download=coverTitle.textContent+".pdf";
-        document.body.append(link);
-        link.click();
-        link.remove();
-        setTimeout(function(){URL.revokeObjectURL(link.href);sink.remove()},60000);
+        if(matchMedia("(pointer: coarse)").matches){
+          // On mobile, keep the viewer out of the flight's browsing context.
+          // A separate tap preserves the user gesture required for PDF downloads.
+          link.target="_blank";
+          link.rel="noopener";
+          link.textContent="Download your PDF";
+          link.style.cssText="position:fixed;z-index:1010;left:16px;bottom:calc(16px + env(safe-area-inset-bottom));padding:12px 16px;border-radius:24px;background:#101b2b;color:white";
+          document.body.append(link);
+          link.addEventListener("click",function(){
+            setTimeout(function(){URL.revokeObjectURL(link.href);link.remove()},1000);
+          },{once:true});
+        }else{
+          var sink=document.createElement("iframe");
+          sink.name="plan-download";
+          sink.hidden=true;
+          sink.setAttribute("aria-hidden","true");
+          document.body.append(sink);
+          link.target=sink.name;
+          document.body.append(link);
+          link.click();
+          link.remove();
+          setTimeout(function(){URL.revokeObjectURL(link.href);sink.remove()},60000);
+        }
       }
       plansForm.removeAttribute("aria-busy");
       window.dispatchEvent(new Event("bravovic:product-received"));

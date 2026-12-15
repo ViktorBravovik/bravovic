@@ -118,3 +118,8 @@
   #checkout::backdrop{background:linear-gradient(to top,#0009,transparent 90%)}
   body:has(#checkout[open]) #message #caption{visibility:hidden}
 }
+
+#free-intro{width:min(540px,calc(100% - 24px));max-height:90dvh;padding:24px;background:#101d2c;color:var(--text);border:1px solid #91d5ff36;border-radius:20px;font:16px/1.45 var(--sans)}
+#free-intro h2{margin:0;font-size:clamp(21px,5vw,29px);line-height:1.13}
+#free-intro::backdrop{background:#0009}
+#continue-free{width:100%;min-height:44px;border-radius:24px;border:1px solid var(--signal);background:transparent;color:var(--text);font:600 15px var(--sans);cursor:pointer}

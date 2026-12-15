@@ -777,7 +777,12 @@ window.NR = window.NR || {};
     }
     document.body.append(el); return el;
   });
-  document.querySelector('#free').onclick=()=>openCard(HEAD_FROM);
+  const freeIntro=document.querySelector('#free-intro');
+  document.querySelector('#free').onclick=()=>freeIntro.showModal();
+  document.querySelector('#continue-free').onclick=()=>{
+    freeIntro.close();
+    openCard(HEAD_FROM);
+  };
   function openCheckout(){
     checkout.showModal();
   }
