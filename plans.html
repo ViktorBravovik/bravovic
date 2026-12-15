@@ -482,8 +482,8 @@ html.intro .logo, html.intro .plans-intro, html.intro .plans-grid, html.intro .f
   <span>Let me show you what I found.</span>
 </div>
 <div id="flightVoice" aria-hidden="true">
-  <span>For five years, I was looking for my way out.</span>
-  <span>I read books. I tried different paths.</span>
+  <span>What are you struggling with?</span>
+  <span>Choose your challenge.</span>
 </div>
 <button class="intro-cta" id="introCta" type="button">CLICK STAR</button>
 
@@ -499,12 +499,17 @@ html.intro .logo, html.intro .plans-intro, html.intro .plans-grid, html.intro .f
 .cover-words{min-height:0}
 .cover-art{min-height:0}
 .cover-foot{margin-top:.4rem}
-#library{width:100%;display:grid;gap:8px;text-align:center}
-#library label{font-size:1rem;color:var(--fg);margin-bottom:3px}
-#library select{color-scheme:dark;width:100%;font:inherit;font-size:16px;color:#f3f1ed;background:#101521eb;border:1px solid #ffffff36;border-radius:12px;padding:10px 14px;cursor:pointer}
-#library #topic{color:var(--accent)}
-#library select:focus-visible{outline:2px solid var(--accent)}
-@media(max-width:600px){.page{gap:12px}.plans{gap:12px}.cover-col{gap:12px}.cover-wrap{max-width:213px}.plans-intro h1{font-size:24px}.cover-title{font-size:20px}.cover-sub{font-size:13px}}
+#library{position:relative;display:flex;align-items:center}
+#library::after{content:"";position:absolute;right:16px;width:7px;height:7px;border:solid var(--accent);border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);pointer-events:none}
+#topic{appearance:none;color-scheme:dark;font:600 16px/1.4 "Instrument Sans",sans-serif;color:var(--accent);background:#0d1420bf;border:1px solid #e9b65c55;border-radius:30px;padding:9px 39px 9px 20px;cursor:pointer}
+.cover-wrap{position:relative;max-width:min(clamp(215px,32vh,285px),calc(100vw - 126px))}
+#cover{touch-action:pan-y pinch-zoom}
+.turn{position:absolute;top:calc(50% - 22px);width:44px;height:44px;display:grid;place-items:center;padding:0 0 5px;font:300 34px/1 Arial;border:1px solid #ffffff35;border-radius:50%;background:#08132199;color:#fff;cursor:pointer;transition:color .2s,border-color .2s}
+.turn[hidden]{display:none}
+.turn:hover,.turn:focus-visible{color:var(--accent);border-color:var(--accent)}
+.turn.prev{right:calc(100% + 10px)}
+.turn.next{left:calc(100% + 10px)}
+@media(max-width:600px){.page{gap:12px}.plans{gap:12px}.cover-col{gap:12px}.cover-wrap{max-width:min(232px,calc(100vw - 126px))}.plans-intro h1{font-size:24px}.cover-title{font-size:20px}.cover-sub{font-size:13px}}
 .top-star{visibility:hidden}.earth-loading body,.earth-intro-ready body{background:#000}.earth-loading #sky,.earth-intro-ready #sky{visibility:hidden}
 #flightVoice,#neuronVoice{
   position:fixed;inset:0;z-index:8;pointer-events:none;
@@ -1058,18 +1063,15 @@ window.addEventListener('bravovic:product-received', async () => {
 
   <section class="plans" id="plans">
     <div class="star-slot"><div class="top-star" id="topStar" aria-hidden="true"></div></div>
-    <div class="plans-intro">
-      <h1 id="plansHead">Maybe I can save you some time.</h1>
-    </div>
     <div class="plans-grid single">
 
       <div class="cover-col">
         <div id="library">
-          <label for="topic">What are you struggling with?</label>
-          <select id="topic" aria-label="Choose your challenge"></select>
-          <select id="document" aria-label="Choose a document"></select>
+          <select id="topic" aria-label="Change topic"></select>
         </div>
         <div class="cover-wrap">
+          <button type="button" class="turn prev" aria-label="Previous plan">‹</button>
+          <button type="button" class="turn next" aria-label="Next plan">›</button>
           <!-- one cover, same design for every plan: only its content changes with the list -->
           <div class="cover" id="cover">
             <svg class="cover-outline" id="coverOutline" viewBox="0 0 300 400" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M13.5 0.5 H286.5 A13 13 0 0 1 299.5 13.5 V386.5 A13 13 0 0 1 286.5 399.5 H13.5 A13 13 0 0 1 0.5 386.5 V13.5 A13 13 0 0 1 13.5 0.5 Z"/></svg>
@@ -1110,27 +1112,52 @@ window.addEventListener('bravovic:product-received', async () => {
 
   const narration=new Audio("assets/choose-topic.m4a");
   const topic=document.getElementById("topic");
-  const doc=document.getElementById("document");
+  const turns=document.querySelectorAll(".turn");
   const library=document.getElementById("library");
-  const plansHead=document.getElementById("plansHead");
+
   const plansPlanField=document.getElementById("plansPlanField");
   const coverTitle=document.getElementById("coverTitle");
   const coverSub=document.getElementById("coverSub");
-  let catalog=[];
-  function selectDocument(){
-    const item=catalog.find(p=>p.id===doc.value);
+  let catalog=[],group=[],current=0;
+  function selectDocument(step=0){
+    if(!group.length || topic.disabled)return;
+    current=(current+step+group.length)%group.length;
+    const item=group[current];
     plansPlanField.value=item.id;
     coverTitle.textContent=item.title;
     coverSub.textContent=item.line;
-    if(!reduceMotion)document.getElementById("coverWords").animate(
-      [{opacity:.15,transform:"translateY(5px)"},{opacity:1,transform:"none"}],{duration:300});
+    const words=document.getElementById("coverWords");
+    if(!reduceMotion)words.animate(
+      [{opacity:0,transform:"translateX("+(step*20)+"px)"},{opacity:1,transform:"none"}],
+      {duration:310,easing:"ease-out"});
   }
   function selectTopic(){
-    doc.replaceChildren(...catalog.filter(p=>p.topic===topic.value).map(p=>new Option(p.title,p.id)));
+    group=catalog.filter(p=>p.topic===topic.value);
+    current=0;
+    turns.forEach(b=>b.hidden=group.length<2);
     selectDocument();
   }
   topic.onchange=selectTopic;
-  doc.onchange=selectDocument;
+  turns.forEach((b,i)=>b.onclick=()=>selectDocument(i?1:-1));
+  const book=document.getElementById("cover");
+  let touch;
+  book.addEventListener("pointerdown",e=>{
+    if(!e.isPrimary || e.button!==0)return;
+    touch={x:e.clientX,y:e.clientY,id:e.pointerId};
+    book.setPointerCapture(e.pointerId);
+  });
+  book.addEventListener("pointercancel",()=>touch=null);
+  book.addEventListener("pointerup",e=>{
+    if(!touch || touch.id!==e.pointerId)return;
+    const dx=e.clientX-touch.x,dy=e.clientY-touch.y;
+    touch=null;
+    if(Math.abs(dx)>34 && Math.abs(dx)>Math.abs(dy)*1.4)selectDocument(dx<0?1:-1);
+  });
+  document.querySelector(".cover-wrap").addEventListener("keydown",e=>{
+    if(e.key==="ArrowLeft" || e.key==="ArrowRight"){
+      e.preventDefault();selectDocument(e.key==="ArrowLeft"?-1:1);
+    }
+  });
   fetch("assets/plans.json").then(r=>r.json()).then(items=>{
     catalog=items;
     topic.replaceChildren(...Array.from(new Set(items.map(p=>p.topic)),name=>new Option(name,name)));
@@ -1227,9 +1254,9 @@ window.addEventListener('bravovic:product-received', async () => {
       coverFoot.style.opacity = "";
       coverFoot.classList.add("enter-brand");
     }, 1850);
-    // One reveal for the headline and the entire form during the final cover strokes.
+    // Reveal navigation and form together as the cover finishes.
     setTimeout(function(){
-      [plansHead,plansForm0,library].forEach(function(el){
+      [plansForm0,library,...turns].forEach(function(el){
         el.style.opacity="";
         el.classList.add("offer-in");
       });
@@ -1264,7 +1291,7 @@ window.addEventListener('bravovic:product-received', async () => {
   } else {
     /* everything but the star stays hidden until it is clicked */
     pageEl.inert=true;
-    [logoEl, library, plansHead, plansGrid, coverEl, coverFoot, coverTop, coverTitle, coverSub, plansForm0].forEach(function(el){ el.style.opacity = "0"; });
+    [logoEl, library, ...turns, plansGrid, coverEl, coverFoot, coverTop, coverTitle, coverSub, plansForm0].forEach(function(el){ el.style.opacity = "0"; });
     coverEl.classList.add("bare"); footEl.classList.add("wait");
 
     /* pull the camera back, pivoting on the star so it keeps its place */
@@ -1278,17 +1305,18 @@ window.addEventListener('bravovic:product-received', async () => {
     function enterEarth(){
       if (entered) return;
       entered = true;
-      narration.play().catch(()=>{});
+      const playback=narration.play();
       window.dispatchEvent(new Event("bravovic:prepare-flight"));
       introHit.classList.add("gone");
       introCta.classList.add("gone");
       // Caption cues in milliseconds, on the same five-second clock as the flight.
       const voice=document.getElementById("flightVoice");
       const phrases=[
-        {words:[160,330,510,780,900,1060,1350,1480,1660,1850],fade:2140,end:2530},
-        {words:[2560,2710,2900,3270,3400,3630,3940],fade:4300,end:4720}
+        {words:[260,425,535,700,1330],fade:1930,end:2320},
+        {words:[2400,2670,2810],fade:3960,end:4560}
       ];
-      playCaptions(voice,phrases);
+      const captions=()=>{if(voice.isConnected)playCaptions(voice,phrases)};
+      playback.then(captions,captions);
       setTimeout(()=>voice.remove(),FLY_MS);
       // the sky streams past as we fly through it, toward the star
       if (document.documentElement.classList.contains("earth-intro-ready")) {
@@ -1325,7 +1353,7 @@ window.addEventListener('bravovic:product-received', async () => {
     if (button.disabled) return;
     if(!plansPlanField.value)return;
     narration.pause();
-    topic.disabled=doc.disabled=true;
+    topic.disabled=true;
     plansForm.elements.email.blur();
     button.disabled=true;
     plansNote.textContent="";
@@ -1365,7 +1393,7 @@ window.addEventListener('bravovic:product-received', async () => {
     }).catch(function(){
       plansNote.textContent="We couldn't confirm delivery. Please try again.";
       plansForm.removeAttribute("aria-busy");
-      topic.disabled=doc.disabled=false;
+      topic.disabled=false;
       button.disabled=false;
     });
   });
