@@ -496,6 +496,11 @@ window.NR = window.NR || {};
     const footer=document.createElement('div'); footer.className='app-card-footer';
     const platforms=document.createElement('div'); platforms.className='app-card-platforms'; platforms.textContent=app.how;
     const action=document.createElement('button'); action.className='app-card-action'; action.textContent=isAlive(index)?'Try a practice':'Unlock all 10 apps'; action.onclick=()=>isAlive(index)?showPractice(index,card):checkout.showModal();
+    if(offers.hidden && index>1){
+      status.lastChild.textContent='IN DEVELOPMENT';
+      action.textContent='Included · Back to neurons';
+      action.onclick=closeCard;
+    }
     requestAnimationFrame(()=> sparkToButton(index, action));
     footer.append(platforms,action); card.append(footer);
     // moving between neurons without leaving the close-up
@@ -639,7 +644,7 @@ window.NR = window.NR || {};
     root.replaceChildren(card);
   }
   function openCard(index){
-    if(offers.hidden && unlocked.size<10)return;
+    if(offers.hidden && unlocked.size<2)return;
     if(focusIndex!==null && index!==focusIndex){ flyTo(index); return; }
     focusIndex=index;
     const pose=focusPose(index);
@@ -681,7 +686,7 @@ window.NR = window.NR || {};
   stage.addEventListener('pointermove',(event)=>{const index=hitAt(event);hoverIndex=index;stage.style.cursor=index>=0&&index!==focusIndex?'pointer':'';});
   stage.addEventListener('pointerleave',()=>{ hoverIndex=-1; });
   window.addEventListener('keydown',(event)=>{
-    if(checkout.open || event.target.closest?.('.practice'))return;
+    if(portfolio.inert || checkout.open || event.target.closest?.('.practice'))return;
     if(event.key==='Escape'&&explore) exitExplore();
     else if(event.key==='Escape'&&focusIndex!==null) closeCard();
     else if(event.key==='ArrowRight'||event.key==='ArrowDown'){ event.preventDefault(); step(1); }
@@ -690,7 +695,7 @@ window.NR = window.NR || {};
   // mouse wheel / trackpad: scroll down goes forward, up goes back, one step per gesture
   let wheelAt=0, wheelSum=0;
   window.addEventListener('wheel',(event)=>{
-    if(checkout.open || event.target.closest?.('.practice'))return;
+    if(portfolio.inert || checkout.open || event.target.closest?.('.practice'))return;
     event.preventDefault();
     // a tall phone-shaped window: the wheel scrolls the overview instead of opening a cell
     if(focusIndex===null && maxScroll>0){ overviewScroll = THREE.MathUtils.clamp(overviewScroll + event.deltaY*unitsPerPx, 0, maxScroll); return; }
@@ -708,18 +713,18 @@ window.NR = window.NR || {};
   let touch=null;
   let pan=null;
   window.addEventListener('touchstart',(event)=>{
-    if(checkout.open || event.target.closest?.('.practice'))return;
+    if(portfolio.inert || checkout.open || event.target.closest?.('.practice'))return;
     if(focusIndex===null && event.touches.length===1 && maxScroll>0) pan={ y:event.touches[0].clientY, from:overviewScroll };
     if(focusIndex===null||event.touches.length!==1){ touch=null; return; }
     touch={ x:event.touches[0].clientX, y:event.touches[0].clientY };
   },{passive:true});
   window.addEventListener('touchmove',(event)=>{
-    if(checkout.open || event.target.closest?.('.practice'))return;
+    if(portfolio.inert || checkout.open || event.target.closest?.('.practice'))return;
     if(!pan || focusIndex!==null) return;
     overviewScroll = THREE.MathUtils.clamp(pan.from + (pan.y - event.touches[0].clientY) * unitsPerPx, 0, maxScroll);
   },{passive:true});
   window.addEventListener('touchend',(event)=>{
-    if(checkout.open || event.target.closest?.('.practice'))return;
+    if(portfolio.inert || checkout.open || event.target.closest?.('.practice'))return;
     pan=null;
     if(!touch) return;
     const end=event.changedTouches[0], dx=end.clientX-touch.x, dy=end.clientY-touch.y;
@@ -777,19 +782,15 @@ window.NR = window.NR || {};
   document.querySelector('#free').onclick=()=>openCard(HEAD_FROM);
   document.querySelector('#unlock').onclick=()=>checkout.showModal();
   document.querySelector('#dismiss').onclick=()=>checkout.close();
-  mainNodes.forEach(({app})=>{
-    const label=document.createElement('span');
-    label.textContent=app.title;
-    document.querySelector('#contents').append(label);
-  });
   document.querySelector('#confirm').onclick=()=>{
+    window.dispatchEvent(new Event('bravovic:demo-purchase'));
     checkout.close();
     closeCard();
     offers.hidden=true;
-    document.querySelector('#subline').textContent='All 10 apps are yours to explore';
+    document.querySelector('#subline').textContent='2 available now · 8 included at launch';
     const result=document.querySelector('#result');
     result.textContent='Unlocking…';
-    const order=[HEAD_FROM,...tour.filter(i=>i!==HEAD_FROM)];
+    const order=[HEAD_FROM,1];
     order.forEach((i,k)=>setTimeout(()=>{
       unlocked.add(i);
       beats[i].next=0;
@@ -798,7 +799,7 @@ window.NR = window.NR || {};
       nameEls[i].textContent=mainNodes[i].app.title;
       appList.children[i].textContent=mainNodes[i].app.title+' (unlocked)';
       document.querySelector('#live-count').textContent=String(k+1).padStart(2,'0');
-      if(k===9)result.textContent='Full access unlocked';
+      if(k===1)result.textContent='2 apps unlocked · 8 to come';
     },reduceMotion?0:k*145));
   };
   const namePoint = new THREE.Vector3();

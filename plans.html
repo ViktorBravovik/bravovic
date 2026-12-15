@@ -1048,6 +1048,7 @@ window.addEventListener('bravovic:product-received', async () => {
       neuronFrame.inert=false;
       neuronFrame.style.pointerEvents='auto';
       neuronFrame.focus({preventScroll:true});
+      neuronFrame.contentWindow.postMessage('bravovic:arrived',location.origin);
       document.title='Choose any neuron';
       removeEventListener('resize',resize);
       skip.remove();

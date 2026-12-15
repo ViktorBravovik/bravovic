@@ -20,23 +20,36 @@
     <h1 id="headline" class="portfolio-headline">Choose any neuron</h1>
     <div id="offers">
       <button id="free">Try first app free</button>
-      <button id="unlock">Unlock all 10 apps ↗</button>
+      <button id="unlock">All 10 for $20 ↗</button>
     </div>
     <output id="result" aria-live="polite"></output>
-    <dialog id="checkout" aria-labelledby="offerTitle">
-      <button id="dismiss" aria-label="Close">×</button>
-      <small>BRAVOVIC &nbsp; / &nbsp; FULL ACCESS</small>
-      <h2 id="offerTitle">Unlock all 10 apps</h2>
-      <p>Start with a habit. Practice your voice. Take the next step in any direction.</p>
-      <div id="contents"></div>
-      <div class="price">All 10 apps <strong>Demo</strong></div>
-      <button id="confirm">Simulate Apple Pay</button>
-      <p class="fine">Preview only · No charge or subscription</p>
-    </dialog>
     <div class="scroll-hint" aria-hidden="true">Swipe up for all 10</div>
     <section id="app-card-root" aria-live="polite"></section>
   </div>
 </main>
+<section id="message" hidden aria-label="A note from Viktor">
+  <small>BRAVOVIC &nbsp; / &nbsp; A NOTE FROM VIKTOR</small>
+  <canvas id="orb" width="800" height="800" aria-hidden="true"></canvas>
+  <p id="caption" aria-live="polite"></p>
+  <progress max="24" value="0" aria-label="Message progress"></progress>
+  <div><button id="pause">Pause</button><span id="timer">0:00 / 0:24</span></div>
+  <button id="buy">Get all 10 for $20 ↗</button>
+  <button id="explore">Skip to neurons</button>
+</section>
+<dialog id="checkout" aria-labelledby="offerTitle">
+  <button id="dismiss" aria-label="Close">×</button>
+  <small>FOUNDING ACCESS · DEMO</small>
+  <h2 id="offerTitle">All 10 apps<br>One payment</h2>
+  <p>Behavior OS is free. Get Voice OS today and the next eight apps as they launch.</p>
+  <div class="price">Available today <b>2 of 10</b></div>
+  <div class="price">In development <b>8 included</b></div>
+  <p>Your price stays the same. No subscription or extra payments for these ten apps.</p>
+  <div class="price total">Total today <strong>$20 USD</strong></div>
+  <div class="wallet">Apple Pay · Preview</div>
+  <details><summary>Pay by card</summary><p>Email for access</p><p>Card number</p><p>MM / YY　　　 CVC</p><p>Billing country</p></details>
+  <button id="confirm">Simulate purchase · $20</button>
+  <p class="fine">Preview only · No charge or subscription</p>
+</dialog>
 
 <script src="/network/three.min.js"></script>
 <script src="/network/vendor/CopyShader.js"></script>
@@ -50,5 +63,5 @@
 <script src="/network/post.js"></script>
 <script src="/network/neuron.js"></script>
 <script src="/network/portfolio.js"></script>
-</body>
+<script src="/network/message.js"></script></body>
 </html>
