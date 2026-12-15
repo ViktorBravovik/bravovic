@@ -1198,6 +1198,13 @@ window.addEventListener('bravovic:product-received', async () => {
     if(source && source.buffer)source.stop(context.currentTime+2.55);
   },{once:true});
   const narration=new Audio("assets/choose-25.m4a");
+  // Reuse the media element activated by the initial star tap on iOS.
+  window.addEventListener('bravovic:product-received',()=>{
+    narration.pause();
+    narration.src='/assets/founder-31.m4a';
+    narration.load();
+    window.founderVoice=narration;
+  },{once:true});
   const topic=document.getElementById("topic");
   let selectionLocked=false;
   const turns=document.querySelectorAll(".turn");
