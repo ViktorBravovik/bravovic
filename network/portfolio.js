@@ -2,7 +2,7 @@
 // Ten equal main neurons represent ten applications. Each has five small satellite
 // neurons: the five stops of its story (problem, idea, how it works, features, status).
 window.NR = window.NR || {};
-(function(){
+(async function(){
   // Each app has one main picture, found by file name: /images/<id>.webp (.jpg and .png work too).
   // Where each finished product lives. The last Explore stop opens this link; empty means "not yet".
   const PRODUCT_URL = { /* 'behavior-os':'https://...' */ };
@@ -72,7 +72,8 @@ window.NR = window.NR || {};
   const stage = document.getElementById('stage');
   const canvas = document.getElementById('brain-canvas');
   const root = document.getElementById('app-card-root');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:false });
+  const mobileGPU=matchMedia("(pointer: coarse)").matches;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias:!mobileGPU, alpha:false });
   renderer.setClearColor(NR.palette.bg, 1);
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(NR.palette.bg, 0.012);
@@ -173,7 +174,10 @@ window.NR = window.NR || {};
     return out;
   }
 
-  apps.forEach((app, index)=>{
+  let waiting=Boolean(window.frameElement?.inert);
+  // Yield between cells so typing and swiping the book remain responsive.
+  for(const [index,app] of apps.entries()){
+    if(waiting)await new Promise(resolve=>setTimeout(resolve,0));
     const position = positions[index];
     const color = colorFor(app);
     // the big neuron grows one dendrite to each of its five small neurons and nothing else
@@ -190,7 +194,7 @@ window.NR = window.NR || {};
       const satellitePosition = ring[k];
       const stopTip = position.clone().add(satellitePosition.clone().sub(position).setLength(.5));   // where its dendrite leaves the cell body
       const satelliteColor = NR.muted(color, .78);
-      const satellite = NR.buildNeuron({ type:'multipolar', position:satellitePosition, color:satelliteColor, shared, basis:basisFor(satellitePosition), rng:NR.makeRng('satellite:'+app.id+':'+k) });
+      const satellite = NR.buildNeuron({ type:'multipolar', tiny:mobileGPU, position:satellitePosition, color:satelliteColor, shared, basis:basisFor(satellitePosition), rng:NR.makeRng('satellite:'+app.id+':'+k) });
       const size = .8 + NR.makeRng('sat-size:'+app.id+':'+k)() * .45;   // small neurons differ in size too
       satellite.group.scale.setScalar(SAT_SCALE * size);
       plain(satellite.group);
@@ -209,7 +213,7 @@ window.NR = window.NR || {};
     budGroups.push({ uniforms:{ uFlash:{ value:0 }, uFront:{ value:0 } }, buds:[] });   // no dendrite-tip buds: five small neurons per big one
 
     mainNodes.push({ app, node, glow, baseGlow, position, index, featured:index===3 });
-  });
+  }
 
   // The tour: each neuron's next stop is the nearest one not yet visited, closing back into a loop,
   // so stepping forward is always a short flight along a visible link.
@@ -306,6 +310,7 @@ window.NR = window.NR || {};
     out.x = (p.x*.5+.5)*stage.clientWidth; out.y = (-p.y*.5+.5)*stage.clientHeight;
     return out;
   }
+  let titleHeight,offerWidth;
   function sizeHeadline(){
     // sized for the overview, so flying back from a close-up does not make it jump in size
     sizeCam.copy(camera); sizeCam.position.copy(baseCamera); sizeCam.lookAt(baseLook); sizeCam.updateMatrixWorld();
@@ -317,6 +322,8 @@ window.NR = window.NR || {};
     const size = Math.max(16, Math.min(HEAD_MAX, 100 * room / natural));
     headlineEl.style.fontSize = size + 'px';
     headWidth = headlineEl.offsetWidth;
+    titleHeight= headlineEl.offsetHeight;
+    offerWidth= offers.offsetWidth;
     const box=headlineEl.getBoundingClientRect();
     const first=headlineEl.querySelector('.ch').getBoundingClientRect();
     letterX=first.left+first.width*.5-box.left;
@@ -334,14 +341,14 @@ window.NR = window.NR || {};
     const y = portraitLayout ? mobileTitleY : Math.max(compact?76:125, headScreen.y - letterY - HEAD_GAP - 86);
     headlineEl.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
     if(!portfolio.classList.contains('is-scrolled')){
-      offers.style.top=(y+headlineEl.offsetHeight+(compact?6:14)).toFixed(1)+'px';
+      offers.style.top=(y+titleHeight+(compact?6:14)).toFixed(1)+'px';
     }
     const sx = x + letterX, sy = y + letterY;
     onTipPlane(headAnchor,sx,sy);
     // Only this hairline passes the left edge of the offers to touch C.
-    const left=(stage.clientWidth-offers.offsetWidth)/2;
+    const left=(stage.clientWidth-offerWidth)/2;
     const lane=Math.max(7,Math.min(left-18,sx-8));
-    const mid=y+headlineEl.offsetHeight+(compact?6:14);
+    const mid=y+titleHeight+(compact?6:14);
     onTipPlane(bendA,portraitLayout?Math.max(5,headScreen.x-24):lane,mid+57);
     onTipPlane(bendB,lane,sy+12);
     for(let i=0;i<=32;i++)stem.getPoint(i/32,point).toArray(headLinePos,i*3);
@@ -788,9 +795,11 @@ window.NR = window.NR || {};
   // ---- opening: darkness, Behavior OS wakes and fires, the impulse lights the headline letter by letter,
   // the line above fades in, then the other cells appear one by one. Any click, scroll or key skips it.
   const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const appearAt = mainNodes.map((_, i)=> reduceMotion ? -10 : (i === HEAD_FROM ? .3 : Infinity));
-  const appear = mainNodes.map(()=> reduceMotion ? 1 : 0);
-  let revealedAt = reduceMotion ? 0 : Infinity;
+
+  const prelit=waiting || reduceMotion;
+  const appearAt = mainNodes.map((_, i)=> prelit ? -10 : (i === HEAD_FROM ? .3 : Infinity));
+  const appear = mainNodes.map(()=> prelit ? 1 : 0);
+  let revealedAt = prelit ? 0 : Infinity;
   mainNodes.forEach((item)=>{
     item.baseColor = item.node.uniforms.uColor.value.clone(); item.baseNucleus = item.node.uniforms.uNucleus.value.clone();
     satelliteGroups[item.index].forEach((sat)=>{ sat.baseColor = sat.neuron.uniforms.uColor.value.clone(); sat.baseNucleus = sat.neuron.uniforms.uNucleus.value.clone(); });
@@ -804,7 +813,7 @@ window.NR = window.NR || {};
       .sort((a, b)=> positions[a].distanceTo(positions[HEAD_FROM]) - positions[b].distanceTo(positions[HEAD_FROM]))
       .forEach((i, rank)=>{ appearAt[i] = Math.min(appearAt[i], time + 1.1 + rank * .16); });
   }
-  if(reduceMotion) portfolio.classList.add('is-revealed');
+  if(prelit) portfolio.classList.add('is-revealed');
   function skipIntro(){
     if(revealedAt !== Infinity && appearAt.every((t)=> t !== Infinity)) return;
     const now = clock.elapsedTime;
@@ -859,15 +868,16 @@ window.NR = window.NR || {};
   };
   const namePoint = new THREE.Vector3();
   function placeNames(){
+    const width=stage.clientWidth,height=stage.clientHeight;
     mainNodes.forEach((item, i)=>{
       const el = nameEls[i];
-      if(focusIndex !== null || (portraitLayout && (-namePoint.copy(item.position).project(camera).y*.5+.5)*stage.clientHeight<gridTop)){ el.style.opacity = 0; return; }
+      if(focusIndex !== null || (portraitLayout && (-namePoint.copy(item.position).project(camera).y*.5+.5)*height<gridTop)){ el.style.opacity = 0; return; }
       namePoint.copy(item.position); namePoint.y -= portraitLayout?1.53:3.1;
       namePoint.project(camera);
-      el.style.left = ((namePoint.x*.5+.5)*stage.clientWidth).toFixed(1) + 'px';
-      el.style.top = ((-namePoint.y*.5+.5)*stage.clientHeight).toFixed(1) + 'px';
+      el.style.left = ((namePoint.x*.5+.5)*width).toFixed(1) + 'px';
+      el.style.top = ((-namePoint.y*.5+.5)*height).toFixed(1) + 'px';
       // on a narrow screen only the live name stays, the others would crowd each other
-      const base = portraitLayout ? .94 : isAlive(i) ? .95 : (i === hoverIndex ? 1 : (stage.clientWidth < 600 ? 0 : .42));
+      const base = portraitLayout ? .94 : isAlive(i) ? .95 : (i === hoverIndex ? 1 : (width < 600 ? 0 : .42));
       el.classList.toggle('is-hover', i === hoverIndex);
       el.style.opacity = (base * appear[i] * (revealedAt === Infinity ? 0 : 1)).toFixed(3);
     });
@@ -875,7 +885,33 @@ window.NR = window.NR || {};
 
   const clock=new THREE.Clock();
   const ease=(x)=> x<.5 ? 4*x*x*x : 1-Math.pow(-2*x+2,3)/2;
-  function render(){
+  let pending=0,lastFrame=0,activeUntil=0,lost=false;
+  function schedule(){
+    if(pending)cancelAnimationFrame(pending);
+    pending=0;
+    if(!waiting && !document.hidden && !checkout.open && !lost)pending=requestAnimationFrame(render);
+  }
+  function wake(){activeUntil=performance.now()+900;}
+  for(const event of ['pointerdown','pointermove','wheel','resize','keydown'])
+    window.addEventListener(event,wake,{passive:true});
+  window.addEventListener('message',e=>{
+    if(waiting && e.source===parent && e.origin===location.origin &&
+       (e.data==='bravovic:reveal'||e.data==='bravovic:arrived')){
+      waiting=false;
+      clock.start();
+      wake();
+      schedule();
+    }
+  });
+  document.addEventListener('visibilitychange',schedule);
+  new MutationObserver(schedule).observe(checkout,{attributes:true,attributeFilter:['open']});
+  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;schedule();});
+  canvas.addEventListener('webglcontextrestored',()=>{lost=false;resize();schedule();});
+  function render(now=performance.now()){
+    pending=0;
+    const idle=mobileGPU && !flight && now>activeUntil && clock.elapsedTime>4 && perf.done;
+    if(idle && now-lastFrame<32){schedule();return;}
+    lastFrame=now;
     const dt=Math.min(clock.getDelta(),.05), time=clock.elapsedTime;
     if(flight){
       flight.t=Math.min(1,flight.t+dt/flight.dur);
@@ -1006,7 +1042,8 @@ window.NR = window.NR || {};
       perf.frames++; perf.total += dt;
       if(perf.frames === 120){ perf.done = true; if(perf.total / perf.frames > 1/42 && pixelCap > 1){ pixelCap = 1; resize(); } }
     }
-    post.render(time); requestAnimationFrame(render);
+    post.render(time); schedule();
   }
   render();
+  if(waiting)parent.postMessage('bravovic:ready',location.origin);
 })();

@@ -1,6 +1,6 @@
 // Coordinates are in macro-image pixels relative to the canal opening.
 // Rings share vertices at the meatus, then continue down a curved lumen.
-window.buildEarFlight = function(texture) {
+window.buildEarFlight = function(texture, contexts) {
   const surface = document.createElement('canvas');
   const gl = surface.getContext('webgl2',{alpha:true, antialias:true, premultipliedAlpha:false});
   if (!gl) return null;
@@ -110,6 +110,7 @@ window.buildEarFlight = function(texture) {
   gl.enable(gl.DEPTH_TEST);
   const eye=gl.getUniformLocation(program,'camera'),lens=gl.getUniformLocation(program,'lens');
   const roll=gl.getUniformLocation(program,'roll'),periphery=gl.getUniformLocation(program,'periphery');
+  contexts?.add(gl);
   return (ctx,w,h,unit,scale,t)=>{
     if(gl.isContextLost())return false;
     if(surface.width!==w||surface.height!==h){

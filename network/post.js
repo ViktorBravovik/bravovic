@@ -65,6 +65,7 @@ NR.createPost = function(renderer, scene, camera){
   // half-float buffers: overlapping glows can exceed 1.0 and bloom properly instead of clamping.
   // multisampled where available, so the thin lines stay smooth.
   const params = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, type: THREE.HalfFloatType };
+  const phone=matchMedia("(pointer: coarse)").matches;
   const target = renderer.capabilities.isWebGL2
     ? new THREE.WebGLMultisampleRenderTarget(4, 4, params)
     : new THREE.WebGLRenderTarget(4, 4, params);
@@ -85,6 +86,7 @@ NR.createPost = function(renderer, scene, camera){
       renderer.setSize(w, h, false);
       composer.setPixelRatio(pr);
       composer.setSize(w, h);
+      if(phone)bloom.setSize(Math.ceil(w*pr*.75),Math.ceil(h*pr*.75));
     },
     render(time){
       grade.uniforms.uTime.value = time;

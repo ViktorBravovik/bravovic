@@ -28,7 +28,7 @@ function draw(){
    const j=cursor-2*Math.abs(4-i);
    const amplitude=((levels[j]||0)+(levels[j-1]||0))/510;
    const height=profile[i]*(voice.paused||reduced ? .86 : .37+.63*amplitude);
-   bar.style.height=(100*height)+'%';
+   bar.style.transform='scaleY('+height+')';
  });
 }
 let started=false,ready=false,finished=false,paused=false,previous='',frame;
@@ -55,7 +55,8 @@ function tick(){
    const words=$('#caption').children;
    times.forEach((start,i)=>{
      const t=Math.min(1,Math.max(0,(elapsed-start)/.145));
-     words[i].style.opacity=reduced?Number(elapsed>=start):1-(1-t)**2;
+     const alpha=String(reduced?Number(elapsed>=start):1-(1-t)**2);
+     if(words[i].style.opacity!==alpha)words[i].style.opacity=alpha;
    });
  }
  draw();

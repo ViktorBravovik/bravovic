@@ -5,7 +5,7 @@
 window.NR = window.NR || {};
 (function(){
   const V3 = THREE.Vector3;
-  const RADIAL = 6, TUBULAR = 10;       // dendrite tube resolution
+
   const MIN_RADIUS = 0.006;
 
   NR.NEURON_TYPES = ['pyramidal', 'multipolar', 'purkinje', 'bipolar'];
@@ -107,7 +107,9 @@ window.NR = window.NR || {};
 
   // reach (optional): world points to grow toward. The cell then has exactly one dendrite to each of them
   // and no other branches, so every dendrite it has ends in something.
-  NR.buildNeuron = function({ type, position, basis, color, rng, shared, reach }){
+  NR.buildNeuron = function({ type, position, basis, color, rng, shared, reach, tiny=false }){
+    // Preserve branch paths and random seeds for distant satellites.
+    const RADIAL=tiny?4:6, TUBULAR=tiny?7:10;
     const P = PRESETS[type] || PRESETS.multipolar;
     const M = basis.clone();
     if(P.tilt) M.multiply(new THREE.Matrix4().makeRotationFromEuler(P.tilt));
@@ -124,7 +126,7 @@ window.NR = window.NR || {};
     };
 
     function addSphere(radius, wSeg, hSeg, kindId, shape){
-      const g = new THREE.SphereGeometry(radius, wSeg, hSeg);
+      const g = new THREE.SphereGeometry(radius, tiny?14:wSeg, tiny?10:hSeg);
       const p = g.attributes.position;
       const v = new V3();
       for(let i=0;i<p.count;i++){
