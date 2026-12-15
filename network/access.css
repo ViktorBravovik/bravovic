@@ -70,3 +70,12 @@
  #pause.awaiting-tap #wave{animation:invite 1.8s ease-in-out infinite}
  @keyframes invite{50%{transform:scale(1.06)}}
 }
+@media(max-aspect-ratio:4/5) and (max-width:620px){
+  :root{--note-top:clamp(22px,3.7dvh,40px);--voice-height:clamp(50px,7.1dvh,68px)}
+  #caption{margin-top:9px}
+  .scroll-hint{bottom:calc(14px + env(safe-area-inset-bottom))}
+}
+#portfolio.is-scrolled:not(.is-focused) #stage{
+  mask-image:linear-gradient(transparent var(--grid-top),black calc(var(--grid-top) + 45px));
+  -webkit-mask-image:linear-gradient(transparent var(--grid-top),black calc(var(--grid-top) + 45px));
+}

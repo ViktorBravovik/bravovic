@@ -103,14 +103,12 @@ window.NR = window.NR || {};
 
 
   // Far enough apart that the ring of small neurons round one big neuron never reaches the next:
-  // scattered on a wide screen; on a phone held upright Behavior OS comes first, centred and larger,
-  // with the other nine in two loose columns under it.
+  // Five paired rows in portrait. The wide composition stays independent.
   const portraitLayout = window.innerWidth / window.innerHeight < .8;
-  const HERO_SCALE = portraitLayout ? 1.3 : 1;
-  const positions = portraitLayout ? [
-    [0, 13.6, -19], [-3.1, 6.6, -20.5], [3.2, 6.0, -19.5], [-3.3, .8, -19.5], [3.0, .2, -21],
-    [-3.0, -5.0, -20.5], [3.3, -5.6, -19.5], [-3.2, -10.8, -19.5], [3.1, -11.4, -21], [0, -16.2, -20],
-  ].map(([x, y, z])=> new THREE.Vector3(x, y, z)) : [
+  const rowPitch=6.6;
+  const positions = portraitLayout ? apps.map((_,i)=>
+    new THREE.Vector3(i%2 ? 3.3 : -3.3, (2-Math.floor(i/2))*rowPitch, -20)
+  ) : [
     // scattered, not in rows: different heights and depths, still far enough apart
     [-10.6, 5.2, -20], [-5.0, 6.6, -22], [0.4, 4.0, -19], [5.8, 6.2, -21.5], [10.6, 3.6, -20],
     [-9.8, -2.6, -21], [-4.0, -1.0, -19.5], [1.4, -3.6, -21], [6.6, -1.4, -19], [11.2, -3.8, -21.5],
@@ -162,7 +160,7 @@ window.NR = window.NR || {};
     const turn = (rng()-.5) * 1.1;
     for(let k=0;k<5;k++){
       const theta = Math.PI/2 - k * Math.PI*2/5 + turn + (rng()-.5)*.6;
-      const r = (.72 + rng()*.6) * (app.id === 'behavior-os' ? HERO_SCALE : 1);
+      const r = (.72 + rng()*.6);
       out.push(new THREE.Vector3(position.x + Math.cos(theta)*2.1*r, position.y + Math.sin(theta)*2.5*r, position.z + (rng()-.5)*1.2));
     }
     // Behavior OS: its leftmost small neuron sits level with the middle of the cell, straight to the left,
@@ -256,7 +254,6 @@ window.NR = window.NR || {};
   })();
   const headAnchor = new THREE.Vector3();
   const headTip = mainNodes[HEAD_FROM].node.tips.reduce((best, t)=> t.y > best.y ? t : best);
-  const targetLetter = [...headlineEl.children].find(el=>el.textContent.toLowerCase()==='s');
   const headLinePos = new Float32Array(33*3);
   const headLineGeo = new THREE.BufferGeometry();
   headLineGeo.setAttribute('position',new THREE.BufferAttribute(headLinePos,3));
@@ -272,10 +269,10 @@ window.NR = window.NR || {};
   scene.add(headLine);
   outgoing[HEAD_FROM].push({ a:headTip, b:headAnchor, target:{ headline:true } });
   const headRay = new THREE.Vector3();
-  // Keep the original left edge while aiming the one extension at the s in Choose.
+  // Keep the original left edge while aiming the one extension at the C in Choose.
   const HEAD_MAX = 72, HEAD_MARGIN = 16, HEAD_GAP = 34;
   const sizeCam = camera.clone();
-  let headSizedFor = '', letterX = 0, targetX = 0, letterY = 0, headWidth = 0;
+  let headSizedFor = '', letterX = 0, letterY = 0, headWidth = 0;
   const headScreen = { x:0, y:0 };
   function tipOnScreen(cam, out){
     const p = headTip.clone().project(cam);
@@ -295,10 +292,8 @@ window.NR = window.NR || {};
     headWidth = headlineEl.offsetWidth;
     const box=headlineEl.getBoundingClientRect();
     const first=headlineEl.querySelector('.ch').getBoundingClientRect();
-    const target=targetLetter.getBoundingClientRect();
     letterX=first.left+first.width*.5-box.left;
-    targetX=target.left+target.width*.5-box.left;
-    letterY=target.bottom-box.top-size*.16;
+    letterY=first.bottom-box.top-size*.16;
   }
   if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>{ headSizedFor = ''; });
   function placeHeadAnchor(){
@@ -309,20 +304,19 @@ window.NR = window.NR || {};
       : THREE.MathUtils.clamp(headScreen.x - letterX, HEAD_MARGIN, Math.max(HEAD_MARGIN, stage.clientWidth - HEAD_MARGIN - headWidth));
     // the headline floats a short line above the tip, clear of the small neurons of the top row
     const compact=stage.clientHeight<510;
-    const y = Math.max(compact?76:125, headScreen.y - letterY - HEAD_GAP - 86);
+    const y = portraitLayout ? mobileTitleY : Math.max(compact?76:125, headScreen.y - letterY - HEAD_GAP - 86);
     headlineEl.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
     if(!portfolio.classList.contains('is-scrolled')){
       offers.style.top=(y+headlineEl.offsetHeight+(compact?6:14)).toFixed(1)+'px';
     }
-    const sx = x + targetX, sy = y + letterY;
+    const sx = x + letterX, sy = y + letterY;
     onTipPlane(headAnchor,sx,sy);
-    // Pass left of the desktop buttons or between them on a narrow screen.
+    // Only this hairline passes the left edge of the offers to touch C.
     const left=(stage.clientWidth-offers.offsetWidth)/2;
-    const gap=left+document.getElementById('free').offsetWidth+4;
-    const lane=headScreen.x<left-12 ? Math.min(left-22,headScreen.x+30) : gap;
+    const lane=Math.max(7,Math.min(left-18,sx-8));
     const mid=y+headlineEl.offsetHeight+(compact?6:14);
-    onTipPlane(bendA,lane,mid+18);
-    onTipPlane(bendB,lane+(lane-sx)*.17,sy+4);
+    onTipPlane(bendA,lane,mid+57);
+    onTipPlane(bendB,lane,sy+12);
     for(let i=0;i<=32;i++)stem.getPoint(i/32,point).toArray(headLinePos,i*3);
     headLineGeo.attributes.position.needsUpdate = true;
   }
@@ -450,7 +444,26 @@ window.NR = window.NR || {};
     });
     return { x0, x1, y0, y1 };
   }
+  let mobileTitleY=0,gridTop=0;
   function fitOverview(){
+    if(portraitLayout){
+      const w=stage.clientWidth,h=stage.clientHeight;
+      mobileTitleY=THREE.MathUtils.clamp(h*.184,136,176);
+      const belowOffers=mobileTitleY+Math.min(72,w*.12)+58;
+      gridTop=belowOffers;
+      stage.style.setProperty('--grid-top',gridTop+'px');
+      // Keep three pairs in the space below the controls, then scroll to the last two.
+      const scale=Math.min(w/12.6,(h-belowOffers)/21.1);
+      const depth=h/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*scale);
+      const firstY=belowOffers+3.65*scale;
+      const center=positions[0].y+(firstY-h/2)/scale;
+      baseLook.set(0,center,-20);
+      baseCamera.set(0,center,depth-20);
+      unitsPerPx=1/scale;
+      maxScroll=2*rowPitch;
+      overviewScroll=Math.min(overviewScroll,maxScroll);
+      return;
+    }
     fitCam.aspect = camera.aspect; fitCam.fov = camera.fov; fitCam.updateProjectionMatrix();
     const look = new THREE.Vector3(0,3.6,-20), pos = new THREE.Vector3(0,1.5,15);
     let b;
@@ -689,6 +702,7 @@ window.NR = window.NR || {};
       projected.copy(item.position).project(camera);
       const sx=(projected.x*.5+.5)*stage.clientWidth, sy=(-projected.y*.5+.5)*stage.clientHeight;
       const distance=Math.hypot(x-sx,y-sy), radius=Math.max(38,Math.min(82,1200/camera.position.distanceTo(item.position)));
+      if(portraitLayout && focusIndex===null && (y<gridTop || sy<gridTop))return;
       if(projected.z<1&&distance<radius&&distance<nearest){nearest=distance;found=index;}
     });
     return found;
@@ -816,7 +830,7 @@ window.NR = window.NR || {};
   function placeNames(){
     mainNodes.forEach((item, i)=>{
       const el = nameEls[i];
-      if(focusIndex !== null){ el.style.opacity = 0; return; }
+      if(focusIndex !== null || (portraitLayout && (-namePoint.copy(item.position).project(camera).y*.5+.5)*stage.clientHeight<gridTop)){ el.style.opacity = 0; return; }
       namePoint.copy(item.position); namePoint.y -= 3.1;
       namePoint.project(camera);
       el.style.left = ((namePoint.x*.5+.5)*stage.clientWidth).toFixed(1) + 'px';
@@ -866,11 +880,11 @@ window.NR = window.NR || {};
     }
     camera.lookAt(lookNow);
     camera.updateMatrixWorld();
-    headLine.visible = focusIndex===null;
+    headLine.visible = focusIndex===null && !portfolio.classList.contains("is-scrolled");
     if(headLine.visible) placeHeadAnchor();
     if(revealedAt === Infinity && time > 3.4) revealHeadline(time);   // in case the impulse never arrives
     mainNodes.forEach((_, i)=>{ const x = THREE.MathUtils.clamp((time - appearAt[i]) / .8, 0, 1); appear[i] = x * x * (3 - 2 * x); });
-    headLine.material.opacity = .34 * appear[HEAD_FROM];
+    headLine.material.opacity = .15 * appear[HEAD_FROM];
     placeNames();
     const hoverNow = focusIndex===null ? hoverIndex : -1;
 
