@@ -28,13 +28,13 @@
   </div>
 </main>
 <section id="message" hidden aria-label="A note from Viktor">
-  <small>BRAVOVIC &nbsp; / &nbsp; A NOTE FROM VIKTOR</small>
-  <canvas id="orb" width="800" height="800" aria-hidden="true"></canvas>
+  <div class="voice-row">
+    <button id="pause" aria-label="Pause captions"></button>
+    <canvas id="wave" width="400" height="72" role="progressbar" aria-label="Message progress" aria-valuemin="0" aria-valuemax="24"></canvas>
+    <span id="timer">0:24</span>
+    <button id="hide-note" aria-label="Dismiss message">×</button>
+  </div>
   <p id="caption" aria-live="polite"></p>
-  <progress max="24" value="0" aria-label="Message progress"></progress>
-  <div><button id="pause">Pause</button><span id="timer">0:00 / 0:24</span></div>
-  <button id="buy">Get all 10 for $20 ↗</button>
-  <button id="explore">Skip to neurons</button>
 </section>
 <dialog id="checkout" aria-labelledby="offerTitle">
   <button id="dismiss" aria-label="Close">×</button>
@@ -46,7 +46,17 @@
   <p>Your price stays the same. No subscription or extra payments for these ten apps.</p>
   <div class="price total">Total today <strong>$20 USD</strong></div>
   <div class="wallet">Apple Pay · Preview</div>
-  <details><summary>Pay by card</summary><p>Email for access</p><p>Card number</p><p>MM / YY　　　 CVC</p><p>Billing country</p></details>
+  <details><summary>Pay by card</summary>
+    <div class="card-fields">
+      <div>Email for access<span>you@example.com</span></div>
+      <div>Name on card<span>Full name</span></div>
+      <div>Card number<span>1234 5678 9012 3456</span></div>
+      <div>Expiration date<span>MM / YY</span></div>
+      <div>Security code<span>CVC / CVV</span></div>
+      <div>Billing country<span>Select country ﹀</span></div>
+      <div>Postal code<span>ZIP / Postal</span></div>
+    </div>
+  </details>
   <button id="confirm">Simulate purchase · $20</button>
   <p class="fine">Preview only · No charge or subscription</p>
 </dialog>

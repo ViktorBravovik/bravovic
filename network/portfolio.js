@@ -304,7 +304,7 @@ window.NR = window.NR || {};
     const x = portraitLayout ? (stage.clientWidth - headWidth) / 2
       : THREE.MathUtils.clamp(headScreen.x - letterX, HEAD_MARGIN, Math.max(HEAD_MARGIN, stage.clientWidth - HEAD_MARGIN - headWidth));
     // the headline floats a short line above the tip, clear of the small neurons of the top row
-    const y = Math.max(HEAD_TOP, headScreen.y - letterY - HEAD_GAP);
+    const y = Math.max(stage.clientHeight<510?HEAD_TOP:154, headScreen.y - letterY - HEAD_GAP);
     headlineEl.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
     // the short line that says what this is sits just above the headline, on the same left edge
     const subX = portraitLayout ? (stage.clientWidth - sublineEl.offsetWidth) / 2 : THREE.MathUtils.clamp(x + 2, HEAD_MARGIN, Math.max(HEAD_MARGIN, stage.clientWidth - HEAD_MARGIN - sublineEl.offsetWidth));

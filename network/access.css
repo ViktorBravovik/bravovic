@@ -31,32 +31,30 @@
 }
 @media(prefers-reduced-motion:reduce){#checkout[open]{animation:none}}
 .app-card{max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain}
-#message:not([hidden]){position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(ellipse,#09243de8,#03070dbb);color:white;font:500 15px var(--sans);text-align:center;animation:note-in .65s ease-out;overflow:auto}
-@keyframes note-in{from{opacity:0}}
-#portfolio[inert] .portfolio-chrome,body:has(#portfolio[inert]) .node-name{visibility:hidden}
-#message small{letter-spacing:.17em;color:#ffcf91;font-size:11px}
-#orb{width:min(80vw,42dvh,370px);aspect-ratio:1}
-#caption{font:500 clamp(21px,min(5.6vw,4.3dvh),36px)/1.16 var(--sans);min-height:3.6em;width:min(90%,24ch);text-wrap:balance;margin:0 0 12px;letter-spacing:-.025em}
-#message progress{width:min(74vw,340px);height:3px;appearance:none;border:0;background:#ffffff25}
-#message progress::-webkit-progress-bar{background:transparent}
-#message progress::-webkit-progress-value{background:#ffcc89}
-#message progress::-moz-progress-bar{background:#ffcc89}
-#message button{font:600 14px var(--sans);color:#ccdcea;background:none;border:none;cursor:pointer;min-height:44px;padding:0 16px}
-#timer{color:#adc7db;font-size:13px;font-variant-numeric:tabular-nums}
-#message #buy{background:linear-gradient(155deg,#ffda9c,#ffb454);color:#201505;border-radius:32px;padding:0 26px;min-height:50px;font-size:16px;margin:9px 0}
+#message{position:fixed;top:clamp(52px,7vh,76px);z-index:5;left:50%;transform:translateX(-50%);width:min(94vw,560px);text-align:center;font:500 16px var(--sans);pointer-events:none}
+#portfolio.is-focused ~ #message{display:none}
+body:has(#message:not([hidden])) .portfolio-subline{visibility:hidden}
+.voice-row{display:flex;align-items:center;justify-content:center;gap:6px}
+#wave{width:min(48vw,200px);height:36px}
+#message button{display:grid;place-items:center;pointer-events:auto;background:none;border:0;color:#bad8ed;font-size:21px;width:40px;height:42px;cursor:pointer}
+#pause::before{content:'';width:5px;height:15px;border-inline:4px solid var(--signal)}
+#pause[aria-label^=Resume]::before{width:0;height:0;border:8px solid transparent;border-left:13px solid var(--signal);margin-left:8px}
+#timer{font-size:12px;color:var(--membrane);font-variant-numeric:tabular-nums}
+#caption{line-height:1.28;text-wrap:balance;margin:2px 0;color:var(--text)}
 #checkout .price{margin:0;padding:12px 0}
 #checkout .total{margin-top:auto;font-size:20px}
 .wallet,#checkout details{padding:12px;border-radius:12px;border:1px solid #ffffff35;margin-bottom:12px}
 .wallet{background:white;color:black;text-align:center;font-weight:600}
 #checkout summary{cursor:pointer}
+#dismiss,#confirm,.wallet{flex-shrink:0}
 #checkout #dismiss{margin-bottom:8px}
 #checkout h2{margin:12px 0 0}
-@media(max-height:500px){#orb{width:22dvh}#caption{font-size:18px;min-height:2.4em}#message small{display:none}}
-@media(prefers-reduced-motion:reduce){#message:not([hidden]){animation:none}}
-#message button:focus-visible{outline:1px solid var(--membrane);outline-offset:-4px;border-radius:24px}
-@media(prefers-reduced-motion:no-preference){
- #portfolio .portfolio-chrome{transition:opacity .5s ease}
- #portfolio[inert] .portfolio-chrome{opacity:0}
- #message:not([hidden]){background:radial-gradient(ellipse,#09243dd9,#03070d99)}
-}
-#message:focus{outline:none}
+.card-fields{display:grid;grid-template-columns:1fr 1fr;margin:12px -12px -12px;background:#030d1677;border-radius:0 0 12px 12px}
+.card-fields div{padding:11px 12px;border-top:1px solid #a6c8e242;color:#bde0f4;font-size:12px}
+.card-fields div:nth-child(-n+3){grid-column:1/-1}
+.card-fields div:nth-child(5),.card-fields div:nth-child(7){border-left:1px solid #a6c8e242}
+.card-fields span{display:block;margin-top:5px;color:#94a8be;font-size:14px}
+@media(max-height:510px){#message{top:4px;font-size:14px}.portfolio-header{visibility:hidden}}
+#checkout #dismiss{position:sticky;top:0;z-index:1;background:#102336}
+#checkout details[open]{scroll-margin:54px 0 10px}
+@media(max-width:480px){#caption{padding:0 10px;font-size:15px}}
