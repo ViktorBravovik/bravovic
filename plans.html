@@ -478,12 +478,12 @@ html.intro .logo, html.intro .plans-intro, html.intro .plans-grid, html.intro .f
 
 <button class="intro-hit" id="introHit" type="button" aria-label="Enter"></button>
 <div id="neuronVoice" aria-hidden="true">
-  <span>You get your plan right away.</span>
-  <span>Now, step inside my mind.</span>
+  <span>You get your plan right away, pal.</span>
+  <span>Now… step inside my…</span>
 </div>
 <div id="flightVoice" aria-hidden="true">
-  <span>Maybe I can save you some time.</span>
   <span>What are you struggling with?</span>
+  <span>Maybe I can save you some time.</span>
   <span>Choose your challenge.</span>
 </div>
 <button class="intro-cta" id="introCta" type="button">CLICK STAR</button>
@@ -1149,7 +1149,7 @@ window.addEventListener('bravovic:product-received', async () => {
       context=new (window.AudioContext||window.webkitAudioContext)();
       await context.resume();
       decodeCue('intrigue').then(buffer=>cue=buffer);
-      decodeCue('inside').then(buffer=>spoken=buffer);
+      decodeCue('inside-29').then(buffer=>spoken=buffer);
       const data=await musicData;
       if(!data)return;
       source=context.createBufferSource();
@@ -1193,7 +1193,7 @@ window.addEventListener('bravovic:product-received', async () => {
     level(0,2.5);
     if(source && source.buffer)source.stop(context.currentTime+2.55);
   },{once:true});
-  const narration=new Audio("assets/choose-topic.m4a");
+  const narration=new Audio("assets/choose-25.m4a");
   const topic=document.getElementById("topic");
   let selectionLocked=false;
   const turns=document.querySelectorAll(".turn");
@@ -1286,8 +1286,8 @@ window.addEventListener('bravovic:product-received', async () => {
   window.addEventListener("bravovic:product-received",()=>{
     const voice=document.getElementById("neuronVoice");
     playCaptions(voice,[
-      {words:[420,620,850,1040,1850,2120],fade:2690,end:3100},
-      {words:[3290,4610,4910,5300,5500],fade:5930,end:6240}
+      {words:[640,760,900,1030,1250,1510,1860],fade:2320,end:2660},
+      {words:[2730,4080,4390,4870],fade:5490,end:5870}
     ]);
     setTimeout(()=>voice.remove(),6250);
   },{once:true});
@@ -1395,16 +1395,16 @@ window.addEventListener('bravovic:product-received', async () => {
       entered = true;
       startScore();
       const playback=narration.play();
-      setTimeout(()=>{if(phase==='intro'){phase='form';level(.42,1.35)}},6600);
+      setTimeout(()=>{if(phase==='intro'){phase='form';level(.42,1.35)}},6850);
       window.dispatchEvent(new Event("bravovic:prepare-flight"));
       introHit.classList.add("gone");
       introCta.classList.add("gone");
       // Cue points from the full three-phrase recording.
       const voice=document.getElementById("flightVoice");
       const phrases=[
-        {words:[620,1240,1330,1470,1660,1790,2010],fade:2490,end:2870},
-        {words:[2910,3080,3170,3340,4040],fade:4660,end:5100},
-        {words:[5360,5650,5830],fade:6670,end:7190}
+        {words:[260,460,620,775,1620],fade:2070,end:2460},
+        {words:[2530,3580,3680,3830,4030,4190,4410],fade:5030,end:5470},
+        {words:[5750,6010,6170],fade:6880,end:7290}
       ];
       const captions=()=>{if(voice.isConnected)playCaptions(voice,phrases)};
       playback.then(captions,captions);
