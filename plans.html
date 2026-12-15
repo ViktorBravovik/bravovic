@@ -490,8 +490,8 @@ html.intro .logo, html.intro .plans-intro, html.intro .plans-grid, html.intro .f
   font:500 clamp(23px,3.35vw,54px)/1.18 "Instrument Sans",sans-serif;
   letter-spacing:-.035em;text-align:center;text-shadow:0 2px 22px #000;
 }
-#flightVoice span{grid-area:1/1;opacity:0;max-width:min(85vw,17em);text-wrap:balance}
-@media(max-width:650px){#flightVoice span{max-width:12em;transform:translateY(8svh)}}
+#flightVoice > span{grid-area:1/1;opacity:0;max-width:min(85vw,17em);text-wrap:balance}
+@media(max-width:650px){#flightVoice > span{max-width:12em;transform:translateY(8svh)}}
 .intro-hit{left:73%;top:30%}
 .intro-hit::before{content:"";position:absolute;left:50%;top:50%;width:var(--disc,16px);height:var(--disc,16px);border-radius:50%;transform:translate(-50%,-50%);background:#f4faff;box-shadow:0 0 18px 6px #9ac9ff,0 0 50px 13px #3769bb99}
 @keyframes starlight{0%,100%{filter:brightness(1)}50%{filter:brightness(1.17) drop-shadow(0 0 6px #96caff66)}}
@@ -1266,9 +1266,25 @@ window.addEventListener('bravovic:product-received', async () => {
       introCta.classList.add("gone");
       // Caption cues in milliseconds, on the same five-second clock as the flight.
       const voice=document.getElementById("flightVoice");
-      [[320,2530],[2560,4720]].forEach(([from,to],i)=>{
-        voice.children[i].animate([{opacity:0},{opacity:1,offset:.17},
-          {opacity:1,offset:.79},{opacity:0}],{delay:from,duration:to-from,easing:"linear"});
+      const phrases=[
+        {words:[320,520,820,1010,1210,1460,1620],fade:2140,end:2530},
+        {words:[2560,2820,2980,3460,3780],fade:4300,end:4720}
+      ];
+      phrases.forEach(({words,fade,end},i)=>{
+        const line=voice.children[i];
+        // Reserve the entire sentence so earlier words never move.
+        const tokens=line.textContent.trim().split(/\s+/);
+        line.replaceChildren();
+        tokens.forEach((token,index)=>{
+          if(index)line.append(" ");
+          const word=document.createElement("span");
+          word.textContent=token;
+          line.append(word);
+          word.animate([{opacity:0},{opacity:1}],
+            {delay:words[index],duration:145,easing:"ease-out",fill:"both"});
+        });
+        line.animate([{opacity:1},{opacity:0}],
+          {delay:fade,duration:end-fade,easing:"ease-in-out",fill:"both"});
       });
       setTimeout(()=>voice.remove(),FLY_MS);
       // the sky streams past as we fly through it, toward the star
