@@ -7,24 +7,24 @@ window.NR = window.NR || {};
   // Where each finished product lives. The last Explore stop opens this link; empty means "not yet".
   const PRODUCT_URL = { /* 'behavior-os':'https://...' */ };
   const apps = [
+    { id:'business-os', title:'Business OS', status:'live', color:0.28,
+      summary:'Turn scattered business ideas into connected decisions and clear next moves.',
+      problem:'Business ideas are often scattered across notes, conversations and unfinished decisions.',
+      idea:'Connect ideas, decisions and next actions in one visual business system.',
+      how:'Capture an idea, connect it to a goal, test a decision and turn it into a clear next step.',
+      features:['Idea maps','Decision cards','Action paths'] },
+    { id:'voice-os', title:'Voice OS', status:'live', note:'Workbench 0.01', color:-0.18,
+      summary:'Train clarity, confidence and presence one conversation at a time.',
+      problem:'People often know what they want to say but struggle to express it clearly.',
+      idea:'A practice space for improving speech, articulation and communication presence.',
+      how:'Choose a speaking exercise, practice a prompt, record your attempt and compare your progress.',
+      features:['Articulation drills','Voice playback','Conversation scenarios'] },
     { id:'behavior-os', title:'Behavior OS', status:'build', color:0.02,
       summary:'See the patterns behind your everyday behavior and change them deliberately.',
       problem:'Everyday behavior often runs on autopilot, making change difficult to see.',
       idea:'Turn daily behavior patterns into visible systems that can be understood and changed.',
       how:'Capture a situation, identify the pattern, choose a small experiment, and review what changed.',
       features:['Pattern map','Reflection cards','Habit experiments'] },
-    { id:'voice-os', title:'Voice OS', status:'build', note:'Workbench 0.01', color:-0.18,
-      summary:'Train clarity, confidence and presence one conversation at a time.',
-      problem:'People often know what they want to say but struggle to express it clearly.',
-      idea:'A practice space for improving speech, articulation and communication presence.',
-      how:'Choose a speaking exercise, practice a prompt, record your attempt and compare your progress.',
-      features:['Articulation drills','Voice playback','Conversation scenarios'] },
-    { id:'business-os', title:'Business OS', status:'build', color:0.28,
-      summary:'Turn scattered business ideas into connected decisions and clear next moves.',
-      problem:'Business ideas are often scattered across notes, conversations and unfinished decisions.',
-      idea:'Connect ideas, decisions and next actions in one visual business system.',
-      how:'Capture an idea, connect it to a goal, test a decision and turn it into a clear next step.',
-      features:['Idea maps','Decision cards','Action paths'] },
     { id:'skills-os', title:'Skills OS', status:'build', color:-0.42,
       summary:'Generate, connect and develop original ideas before they disappear.',
       problem:'Good ideas often disappear before they are connected or developed.',
@@ -242,10 +242,10 @@ window.NR = window.NR || {};
   tour.forEach((index, k)=> linkMains(index, tour[(k+1) % tour.length], NR.muted(NR.palette.tissue, .55)));
   [[0,3],[1,8],[2,6],[4,5],[5,9],[6,7],[3,7]].forEach(([a,b])=> linkMains(a, b, NR.muted(NR.palette.tissue, .38)));
 
-  const HEAD_FROM = 0;
-  const offerSource = apps.findIndex(app=>app.id==='skills-os');
+  const HEAD_FROM = apps.findIndex(app=>app.id==='voice-os');
+  const businessIndex = apps.findIndex(app=>app.id==='business-os');
   const headAnchor = new THREE.Vector3();
-  const headTip = satelliteGroups[offerSource].reduce((upper,cell)=>
+  const headTip = satelliteGroups[HEAD_FROM].reduce((upper,cell)=>
     cell.position.y>upper.position.y ? cell : upper).position;
   const headLinePos = new Float32Array(33*3);
   const headLineGeo = new THREE.BufferGeometry();
@@ -338,8 +338,8 @@ window.NR = window.NR || {};
   const checkout=document.querySelector('#checkout');
 
   const prompts=[
-    'When I reach for my phone, I will first…','Say one sentence aloud. What word deserves more emphasis?',
-    'What is one question you could ask your next customer?', 'Combine two ideas you wrote down this week.',
+    'What is one question you could ask your next customer?','Say one sentence aloud. What word deserves more emphasis?',
+    'When I reach for my phone, I will first…', 'Combine two ideas you wrote down this week.',
     'What changed outside your window since yesterday?', 'When did you feel most energized today?',
     'What small ritual could you share tonight?', 'What evidence challenges a belief you hold?',
     'What happened just before your mood changed?', 'How could you ask for what you need in one sentence?'
@@ -475,7 +475,7 @@ window.NR = window.NR || {};
     const item=mainNodes[index], app=item.app;
     const card=document.createElement('article'); card.className='app-card';
     const top=document.createElement('div'); top.className='app-card-top';
-    const status=document.createElement('div'); status.className='app-card-status'; status.style.color=app.status==='live'?'var(--signal)':app.status==='build'?'var(--membrane)':'#8b9aaa'; status.append(Object.assign(document.createElement('i'),{ariaHidden:'true'}),document.createTextNode(isAlive(index)?(index===HEAD_FROM?'FREE':'UNLOCKED'):'PREMIUM PREVIEW'));
+    const status=document.createElement('div'); status.className='app-card-status'; status.style.color=app.status==='live'?'var(--signal)':app.status==='build'?'var(--membrane)':'#8b9aaa'; status.append(Object.assign(document.createElement('i'),{ariaHidden:'true'}),document.createTextNode(isAlive(index)?(index===HEAD_FROM?'FREE':'UNLOCKED'):app.status==='live'?'AVAILABLE · FOUNDING ACCESS':'PREMIUM PREVIEW'));
     const close=document.createElement('button'); close.className='app-card-close'; close.textContent='×'; close.setAttribute('aria-label','All neurons'); close.title='All neurons (Esc)'; close.addEventListener('click',closeCard);
     top.append(status,close); card.append(top);
     // picture on the left, title and one-line summary on the right, spread between the two edges of the card
@@ -726,7 +726,7 @@ window.NR = window.NR || {};
   },{passive:true});
   window.addEventListener('resize',resize); resize();
 
-  // ---- opening: darkness, Behavior OS wakes and fires, the impulse lights the headline letter by letter,
+  // ---- opening: darkness, Voice OS wakes first,
   // the line above fades in, then the other cells appear one by one. Any click, scroll or key skips it.
   const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -796,17 +796,13 @@ window.NR = window.NR || {};
     offers.hidden=true;
     const result=document.querySelector('#result');
     result.textContent='Unlocking…';
-    const order=[HEAD_FROM,1];
-    order.forEach((i,k)=>setTimeout(()=>{
-      unlocked.add(i);
-      beats[i].next=0;
-      beats[i].nudge=1;
-      nameEls[i].classList.add('is-alive');
-      nameEls[i].textContent=mainNodes[i].app.title;
-      appList.children[i].textContent=mainNodes[i].app.title+' (unlocked)';
-      document.querySelector('#live-count').textContent=String(k+1).padStart(2,'0');
-      if(k===1)result.textContent='2 apps unlocked · 8 to come';
-    },reduceMotion?0:k*145));
+    unlocked.add(businessIndex);
+    beats[businessIndex].next=0;
+    beats[businessIndex].nudge=1;
+    nameEls[businessIndex].classList.add('is-alive');
+    appList.children[businessIndex].textContent='Business OS (unlocked)';
+    document.querySelector('#live-count').textContent='02';
+    result.textContent='2 apps unlocked · 8 to come';
   };
   const namePoint = new THREE.Vector3();
   function placeNames(){
@@ -905,7 +901,7 @@ window.NR = window.NR || {};
     }
     if(revealedAt === Infinity && time > 3.4) revealHeadline(time);   // in case the impulse never arrives
     mainNodes.forEach((_, i)=>{ const x = THREE.MathUtils.clamp((time - appearAt[i]) / .8, 0, 1); appear[i] = x * x * (3 - 2 * x); });
-    headLine.material.opacity = (unlockButton.classList.contains('is-lit')?.8:.28) * appear[offerSource];
+    headLine.material.opacity = (unlockButton.classList.contains('is-lit')?.8:.28) * appear[HEAD_FROM];
     if(unlockButton.classList.contains('is-lit'))headLine.material.color.setHex(0xffc568);
     else headLine.material.color.copy(NR.palette.membrane);
     placeNames();
@@ -954,7 +950,7 @@ window.NR = window.NR || {};
           satellite.glow.material.opacity=satellite.base+(on?.22:0)+(k===explore.stop?.1:0);
           return;
         }
-        // small neurons of an application that does not work yet stay off; only the live one (Behavior OS) is on
+        // small neurons of an application that does not work yet stay off; only unlocked apps light up
         const on=isAlive(index), lit=on?1:item.hover;
         const wave=time<satellite.hit?0:Math.min(1.15,(time-satellite.hit)*2.2);
         satellite.neuron.uniforms.uFront.value=-.5+(wave+.5)*lit;
