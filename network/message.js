@@ -10,9 +10,9 @@ const script=[
  [5.93,'into ten different apps'],
  [8.28,'Ten life areas'],
  [10,'Two are ready'],
- [11.54,'The first one is free'],
+ [11.54,'The first one is free','#free'],
  [13.39,'Want to help me build the rest faster?'],
- [16.4,'Pay twenty dollars once'],
+ [16.4,'Pay twenty dollars once','#unlock'],
  [18.35,'You get both apps today'],
  [20.49,'and the next eight as I release them'],
  [23.18,'Your price stays the same']
@@ -37,6 +37,9 @@ function tick(){
  const elapsed=voice.currentTime;
  const text=script.filter(([seconds])=>seconds<=elapsed).at(-1)[1];
  if(previous!==text){
+   for(const [start,,offer] of script){
+     if(offer && elapsed>=start)$(offer).classList.add('revealed');
+   }
    previous=text;
    $('#caption').textContent=text;
    if(!reduced)$('#caption').animate([{opacity:0},{opacity:1}],{duration:160});
@@ -84,7 +87,6 @@ function begin(){
  voice.addEventListener('playing',()=>{cancelAnimationFrame(frame); tick()});
  voice.addEventListener('pause',()=>{cancelAnimationFrame(frame); draw()});
  setTimeout(()=>{ready=true;sync()},1000);
- setTimeout(()=>page.classList.add('show-offers'),2000);
 }
 button.onclick=()=>{
  button.classList.remove('awaiting-tap');

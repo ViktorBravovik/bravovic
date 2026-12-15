@@ -57,13 +57,14 @@
 #wave i{width:5px;height:100%;background:#fff5e4;border-radius:5px;transform-origin:bottom;transition:transform 75ms linear}
 #caption{margin:6px 0 0;font:500 16px/1.22 var(--sans);color:var(--text);text-wrap:balance;transition:opacity .38s}
 .complete #caption{opacity:0}
-#offers{top:calc(var(--note-top) + var(--voice-height) + var(--caption-space));bottom:auto;opacity:0;visibility:hidden;transition:opacity .75s ease}
-.show-offers #offers{opacity:1;visibility:visible}
+#offers{top:calc(var(--note-top) + var(--voice-height) + var(--caption-space));bottom:auto;pointer-events:none}
+#offers button{pointer-events:auto;opacity:0;visibility:hidden;transition:opacity .75s ease}
+#offers button.revealed{opacity:1;visibility:visible}
 #offers button{line-height:42px}
 @media(max-width:620px){:root{--note-top:8px;--voice-height:62px;--caption-space:48px}#caption{font-size:15px}}
 @media(max-width:380px){.brand-stage{display:none}}
 @media(max-height:509px){:root{--note-top:2px;--voice-height:44px;--caption-space:30px}#caption{font-size:13px}#offers button{line-height:34px}}
-@media(prefers-reduced-motion:reduce){#wave i,#offers,#caption{transition:none}}
+@media(prefers-reduced-motion:reduce){#wave i,#offers button,#caption{transition:none}}
 @media(prefers-reduced-motion:no-preference){
  #pause.awaiting-tap #wave{animation:invite 1.8s ease-in-out infinite}
  @keyframes invite{50%{opacity:.6;transform:scale(1.12)}}
