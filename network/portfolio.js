@@ -245,8 +245,8 @@ window.NR = window.NR || {};
   const HEAD_FROM = 0;
   const offerSource = apps.findIndex(app=>app.id==='skills-os');
   const headAnchor = new THREE.Vector3();
-  const headTip = satelliteGroups[offerSource].reduce((right,cell)=>
-    cell.position.x>right.position.x ? cell : right).position;
+  const headTip = satelliteGroups[offerSource].reduce((upper,cell)=>
+    cell.position.y>upper.position.y ? cell : upper).position;
   const headLinePos = new Float32Array(33*3);
   const headLineGeo = new THREE.BufferGeometry();
   headLineGeo.setAttribute('position',new THREE.BufferAttribute(headLinePos,3));
@@ -272,9 +272,9 @@ window.NR = window.NR || {};
     tipOnScreen(camera,headScreen);
     const sx=anchorBox.left+anchorBox.width*.5,sy=anchorBox.bottom;
     onTipPlane(headAnchor,sx,sy);
-    const midY=Math.max(sy+12,headScreen.y-12);
-    onTipPlane(bendA,headScreen.x,midY);
-    onTipPlane(bendB,sx,midY);
+    const gap=headScreen.y-sy;
+    onTipPlane(bendA,headScreen.x,headScreen.y-gap*.4);
+    onTipPlane(bendB,sx,sy+gap*.3);
     for(let i=0;i<=32;i++)stem.getPoint(i/32,point).toArray(headLinePos,i*3);
     headLineGeo.attributes.position.needsUpdate=true;
   }
@@ -289,10 +289,11 @@ window.NR = window.NR || {};
     if(!unlockButton.classList.contains('revealed'))return;
     unlockButton.classList.add('is-lit');
     clearTimeout(headlineTimer);
-    headlineTimer = setTimeout(()=> unlockButton.classList.remove('is-lit'), 420);
+    headlineTimer = setTimeout(()=> unlockButton.classList.remove('is-lit'), 1350);
   }
 
   let nextOfferPulse = 0;
+  let secondOfferPulse = false;
   const lineGeo = new THREE.BufferGeometry();
   lineGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(lineVerts),3));
   lineGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(lineCols),3));
@@ -888,7 +889,8 @@ window.NR = window.NR || {};
       placeHeadAnchor();
       if(time>=nextOfferPulse){
         launch(headTip,headAnchor,{offer:true},.95);
-        nextOfferPulse=time+7;
+        nextOfferPulse=time+(secondOfferPulse?3.8:2.2);
+        secondOfferPulse=!secondOfferPulse;
       }
     }else{
       anchorBox=null;
