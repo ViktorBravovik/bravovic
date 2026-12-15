@@ -477,6 +477,10 @@ html.intro .logo, html.intro .plans-intro, html.intro .plans-grid, html.intro .f
 <canvas id="sky" aria-hidden="true"></canvas>
 
 <button class="intro-hit" id="introHit" type="button" aria-label="Enter"></button>
+<div id="neuronVoice" aria-hidden="true">
+  <span>And your mind goes blank.</span>
+  <span>Let’s wake up one neuron.</span>
+</div>
 <div id="flightVoice" aria-hidden="true">
   <span>You know what you want to say.</span>
   <span>Then the camera turns on.</span>
@@ -484,13 +488,15 @@ html.intro .logo, html.intro .plans-intro, html.intro .plans-grid, html.intro .f
 <button class="intro-cta" id="introCta" type="button">CLICK STAR</button>
 
 <style>.top-star{visibility:hidden}.earth-loading body,.earth-intro-ready body{background:#000}.earth-loading #sky,.earth-intro-ready #sky{visibility:hidden}
-#flightVoice{
+#flightVoice,#neuronVoice{
   position:fixed;inset:0;z-index:8;pointer-events:none;
   display:grid;place-items:center;color:#edf5ff;
   font:500 clamp(23px,3.35vw,54px)/1.18 "Instrument Sans",sans-serif;
   letter-spacing:-.035em;text-align:center;text-shadow:0 2px 22px #000;
 }
-#flightVoice > span{grid-area:1/1;opacity:0;max-width:min(85vw,17em);text-wrap:balance}
+#flightVoice > span,#neuronVoice > span{grid-area:1/1;opacity:0;max-width:min(85vw,17em);text-wrap:balance}
+#neuronVoice{inset:0 0 62%}
+@media(max-width:650px){#neuronVoice > span{max-width:12em}}
 @media(max-width:650px){#flightVoice > span{max-width:12em;transform:translateY(8svh)}}
 .intro-hit{left:73%;top:30%}
 .intro-hit::before{content:"";position:absolute;left:50%;top:50%;width:var(--disc,16px);height:var(--disc,16px);border-radius:50%;transform:translate(-50%,-50%);background:#f4faff;box-shadow:0 0 18px 6px #9ac9ff,0 0 50px 13px #3769bb99}
@@ -981,6 +987,7 @@ window.addEventListener('bravovic:product-received', async () => {
   addEventListener('resize',resize);
   const start = performance.now();
   const offset = introCanvas ? introTime : 0;
+  window.dispatchEvent(new Event("bravovic:flight-resumed"));
   let revealStart;
   function frame(now) {
     const elapsed = Math.max(0, (now - start) / 1000);
@@ -1159,6 +1166,32 @@ window.addEventListener('bravovic:product-received', async () => {
   var introCta = document.getElementById("introCta");
   var root = document.documentElement;
   var FLY_MS = 5000;
+  function playCaptions(voice,phrases){
+      phrases.forEach(({words,fade,end},i)=>{
+        const line=voice.children[i];
+        // Reserve the entire sentence so earlier words never move.
+        const tokens=line.textContent.trim().split(/\s+/);
+        line.replaceChildren();
+        tokens.forEach((token,index)=>{
+          if(index)line.append(" ");
+          const word=document.createElement("span");
+          word.textContent=token;
+          line.append(word);
+          word.animate([{opacity:0},{opacity:1}],
+            {delay:words[index],duration:145,easing:"ease-out",fill:"both"});
+        });
+        line.animate([{opacity:1},{opacity:0}],
+          {delay:fade,duration:end-fade,easing:"ease-in-out",fill:"both"});
+      });
+  }
+  window.addEventListener("bravovic:flight-resumed",()=>{
+    const voice=document.getElementById("neuronVoice");
+    playCaptions(voice,[
+      {words:[210,420,650,1020,1290],fade:1850,end:2240},
+      {words:[2300,2550,2820,3100,3410],fade:4140,end:4580}
+    ]);
+    setTimeout(()=>voice.remove(),4600);
+  },{once:true});
 
   function fadeIn(el){
     el.style.opacity = "";
@@ -1270,22 +1303,7 @@ window.addEventListener('bravovic:product-received', async () => {
         {words:[320,520,820,1010,1210,1460,1620],fade:2140,end:2530},
         {words:[2560,2820,2980,3460,3780],fade:4300,end:4720}
       ];
-      phrases.forEach(({words,fade,end},i)=>{
-        const line=voice.children[i];
-        // Reserve the entire sentence so earlier words never move.
-        const tokens=line.textContent.trim().split(/\s+/);
-        line.replaceChildren();
-        tokens.forEach((token,index)=>{
-          if(index)line.append(" ");
-          const word=document.createElement("span");
-          word.textContent=token;
-          line.append(word);
-          word.animate([{opacity:0},{opacity:1}],
-            {delay:words[index],duration:145,easing:"ease-out",fill:"both"});
-        });
-        line.animate([{opacity:1},{opacity:0}],
-          {delay:fade,duration:end-fade,easing:"ease-in-out",fill:"both"});
-      });
+      playCaptions(voice,phrases);
       setTimeout(()=>voice.remove(),FLY_MS);
       // the sky streams past as we fly through it, toward the star
       if (document.documentElement.classList.contains("earth-intro-ready")) {
