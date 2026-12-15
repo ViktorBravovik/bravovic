@@ -482,6 +482,7 @@ html.intro .logo, html.intro .plans-intro, html.intro .plans-grid, html.intro .f
   <span>Let me show you what I found.</span>
 </div>
 <div id="flightVoice" aria-hidden="true">
+  <span>Maybe I can save you some time.</span>
   <span>What are you struggling with?</span>
   <span>Choose your challenge.</span>
 </div>
@@ -626,7 +627,7 @@ function space(c,w,h,t,stars,visibility=1,blue=1){
  const dim=Math.min(w,h), screen=Math.max(w,h), lift=smooth(.32,1.11,t),peak=1.55*smooth(1.97,2.3,t)+1.73*smooth(.99,1.31,t)*(1-smooth(1.55,1.97,t)),delta=starDistance(t);
  // Anchor both speeds at the form so the next flight resumes on the same stars.
  const origin=starDistance(landingTime);
- const travel=t<=landingTime ? 2*delta-origin : origin+.42*(t-landingTime);
+ const travel=t<=landingTime ? 3*delta-2*origin : origin+.42*(t-landingTime);
  c.save();c.globalAlpha=blue;c.fillStyle='#030509';c.fillRect(0,0,w,h);c.restore();
  const focusX=w*(.5+.13*smooth(.72,1.97,t)),focusY=h*(.49-.09*smooth(.76,1.86,t));
  c.save();c.globalAlpha=blue*(.19+.81*lift);
@@ -942,7 +943,7 @@ async function mountEarth() {
 }
 function moveIntro(now) {
   if (started || !introCanvas) return;
-  const progress = smooth(0,5000,now-entranceStart);
+  const progress = smooth(0,7500,now-entranceStart);
   introTime = mix(.98,landingTime,progress);
   drawIntro();
   if (progress < 1) requestAnimationFrame(moveIntro);
@@ -966,7 +967,7 @@ window.addEventListener('bravovic:approach-earth', () => {
   entranceStart = performance.now();
   // Avoid initializing the second WebGL site during the star flight.
   if (introCanvas) requestAnimationFrame(moveIntro);
-  setTimeout(preloadNeurons,5050);
+  setTimeout(preloadNeurons,7550);
 });
 document.addEventListener('DOMContentLoaded', mountEarth, {once:true});
 window.addEventListener('bravovic:product-received', async () => {
@@ -1016,7 +1017,10 @@ window.addEventListener('bravovic:product-received', async () => {
     const elapsed = Math.max(0, (now - start) / 1000);
     const time = offset + elapsed;
     const inside=Math.max(0,time-enterCanal);
-    if(time>=revealAt && neuronReady && revealStart===undefined)revealStart=time;
+    if(time>=revealAt && neuronReady && revealStart===undefined){
+      revealStart=time;
+      window.dispatchEvent(new Event('bravovic:neurons-visible'));
+    }
     if(!neuronReady && inside>3)return go();
     const progress=revealStart===undefined?0:(time-revealStart)/revealDuration;
     if(progress>0){
@@ -1110,6 +1114,44 @@ window.addEventListener('bravovic:product-received', async () => {
   "use strict";
   var reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
+  // Keep one music source running across the two flights and the form.
+  const musicData=fetch('assets/space-loop.m4a').then(r=>r.arrayBuffer()).catch(()=>null);
+  let context,source,volume,phase='intro';
+  function level(target,seconds){
+    if(!volume)return;
+    const gain=volume.gain,now=context.currentTime;
+    const current=gain.value;
+    gain.cancelScheduledValues(now);
+    gain.setValueAtTime(current,now);
+    gain.linearRampToValueAtTime(target,now+seconds);
+  }
+  async function startScore(){
+    try{
+      context=new (window.AudioContext||window.webkitAudioContext)();
+      await context.resume();
+      const data=await musicData;
+      if(!data)return;
+      source=context.createBufferSource();
+      source.buffer=await context.decodeAudioData(data);
+      if(phase==='end')return;
+      source.loop=true;
+      source.loopEnd=Math.min(14.24,source.buffer.duration);
+      volume=context.createGain();
+      volume.gain.value=0;
+      source.connect(volume).connect(context.destination);
+      source.start();
+      level(phase==='intro'?.17:phase==='form'?.42:.63,.45);
+    }catch(error){console.warn('Music unavailable',error)}
+  }
+  window.addEventListener('bravovic:flight-resumed',()=>{
+    phase='flight';
+    level(.65,5.4);
+  },{once:true});
+  window.addEventListener('bravovic:neurons-visible',()=>{
+    phase='end';
+    level(0,2.5);
+    if(source && source.buffer)source.stop(context.currentTime+2.55);
+  },{once:true});
   const narration=new Audio("assets/choose-topic.m4a");
   const topic=document.getElementById("topic");
   const turns=document.querySelectorAll(".turn");
@@ -1176,7 +1218,7 @@ window.addEventListener('bravovic:product-received', async () => {
   var pageEl = document.querySelector(".page");
   var introCta = document.getElementById("introCta");
   var root = document.documentElement;
-  var FLY_MS = 5000;
+  var FLY_MS = 7500;
   function playCaptions(voice,phrases){
       phrases.forEach(({words,fade,end},i)=>{
         const line=voice.children[i];
@@ -1305,15 +1347,18 @@ window.addEventListener('bravovic:product-received', async () => {
     function enterEarth(){
       if (entered) return;
       entered = true;
+      startScore();
       const playback=narration.play();
+      setTimeout(()=>{if(phase==='intro'){phase='form';level(.42,1.35)}},6600);
       window.dispatchEvent(new Event("bravovic:prepare-flight"));
       introHit.classList.add("gone");
       introCta.classList.add("gone");
-      // Caption cues in milliseconds, on the same five-second clock as the flight.
+      // Cue points from the full three-phrase recording.
       const voice=document.getElementById("flightVoice");
       const phrases=[
-        {words:[260,425,535,700,1330],fade:1930,end:2320},
-        {words:[2400,2670,2810],fade:3960,end:4560}
+        {words:[620,1240,1330,1470,1660,1790,2010],fade:2490,end:2870},
+        {words:[2910,3080,3170,3340,4040],fade:4660,end:5100},
+        {words:[5360,5650,5830],fade:6670,end:7190}
       ];
       const captions=()=>{if(voice.isConnected)playCaptions(voice,phrases)};
       playback.then(captions,captions);
@@ -1352,7 +1397,7 @@ window.addEventListener('bravovic:product-received', async () => {
     var button = plansForm.querySelector("button");
     if (button.disabled) return;
     if(!plansPlanField.value)return;
-    narration.pause();
+    if(!narration.ended)narration.pause();
     topic.disabled=true;
     plansForm.elements.email.blur();
     button.disabled=true;
