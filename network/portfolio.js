@@ -105,7 +105,7 @@ window.NR = window.NR || {};
   // Far enough apart that the ring of small neurons round one big neuron never reaches the next:
   // Five paired rows in portrait. The wide composition stays independent.
   const portraitLayout = window.innerWidth / window.innerHeight < .8;
-  const rowPitch=6.6;
+  const rowPitch=5.55;
   const positions = portraitLayout ? apps.map((_,i)=>
     new THREE.Vector3(i%2 ? 3.3 : -3.3, (2-Math.floor(i/2))*rowPitch, -20)
   ) : [
@@ -238,7 +238,33 @@ window.NR = window.NR || {};
   tour.forEach((index, k)=> linkMains(index, tour[(k+1) % tour.length], NR.muted(NR.palette.tissue, .55)));
   [[0,3],[1,8],[2,6],[4,5],[5,9],[6,7],[3,7]].forEach(([a,b])=> linkMains(a, b, NR.muted(NR.palette.tissue, .38)));
 
-  // The headline is part of the network: the tall top dendrite of the first neuron (far left)
+  // Join facing branches within each row and along the inside of both columns.
+  const bridges=[];
+  if(portraitLayout){
+    function bridge(a,b){
+      const horizontal=b===a+1;
+      const inward=a%2===0?1:-1;
+      function end(index,direction){
+        const center=positions[index];
+        const target=center.clone().add(new THREE.Vector3(horizontal?direction*3:inward*1.3,horizontal?0:-direction*2.3,0));
+        return nearestTip(mainNodes[index].node.tips,target);
+      }
+      const start=end(a,1),stop=end(b,-1);
+      const control=start.clone().lerp(stop,.5);
+      if(horizontal) control.y-=.63;
+      else control.x+=inward*1.15;
+      const path=new THREE.QuadraticBezierCurve3(start,control,stop);
+      const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(path.getPoints(22)),
+        new THREE.LineBasicMaterial({color:NR.palette.membrane,...additive}));
+      scene.add(line);
+      bridges.push({a,b,line,horizontal});
+    }
+    for(let i=0;i<10;i++){
+      if(i%2===0)bridge(i,i+1);
+      if(i<8)bridge(i,i+2);
+    }
+  }
+  // In portrait, the extension starts from the outermost small neuron
   // reaches up to the first letter, and the energy that arrives there lights the whole headline.
   const HEAD_FROM = 0;
   const headlineEl = document.getElementById('headline');
@@ -253,7 +279,8 @@ window.NR = window.NR || {};
     });
   })();
   const headAnchor = new THREE.Vector3();
-  const headTip = mainNodes[HEAD_FROM].node.tips.reduce((best, t)=> t.y > best.y ? t : best);
+  const outerCell=satelliteGroups[HEAD_FROM].reduce((l,r)=>l.position.x<r.position.x?l:r);
+  const headTip = portraitLayout ? outerCell.position : mainNodes[HEAD_FROM].node.tips.reduce((best, t)=> t.y > best.y ? t : best);
   const headLinePos = new Float32Array(33*3);
   const headLineGeo = new THREE.BufferGeometry();
   headLineGeo.setAttribute('position',new THREE.BufferAttribute(headLinePos,3));
@@ -315,7 +342,7 @@ window.NR = window.NR || {};
     const left=(stage.clientWidth-offers.offsetWidth)/2;
     const lane=Math.max(7,Math.min(left-18,sx-8));
     const mid=y+headlineEl.offsetHeight+(compact?6:14);
-    onTipPlane(bendA,lane,mid+57);
+    onTipPlane(bendA,portraitLayout?Math.max(5,headScreen.x-24):lane,mid+57);
     onTipPlane(bendB,lane,sy+12);
     for(let i=0;i<=32;i++)stem.getPoint(i/32,point).toArray(headLinePos,i*3);
     headLineGeo.attributes.position.needsUpdate = true;
@@ -449,13 +476,13 @@ window.NR = window.NR || {};
     if(portraitLayout){
       const w=stage.clientWidth,h=stage.clientHeight;
       mobileTitleY=THREE.MathUtils.clamp(h*.184,136,176);
-      const belowOffers=mobileTitleY+Math.min(72,w*.12)+58;
+      const belowOffers=mobileTitleY+Math.min(72,w*.12)+122;
       gridTop=belowOffers;
       stage.style.setProperty('--grid-top',gridTop+'px');
       // Keep three pairs in the space below the controls, then scroll to the last two.
-      const scale=Math.min(w/12.6,(h-belowOffers)/21.1);
+      const scale=Math.min(w/12.6,(h-belowOffers)/18.45);
       const depth=h/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*scale);
-      const firstY=belowOffers+3.65*scale;
+      const firstY=belowOffers+3.35*scale;
       const center=positions[0].y+(firstY-h/2)/scale;
       baseLook.set(0,center,-20);
       baseCamera.set(0,center,depth-20);
@@ -801,7 +828,11 @@ window.NR = window.NR || {};
   const pointer = { x:0, y:0 }, parallax = { x:0, y:0 };
   window.addEventListener('pointermove', (event)=>{ pointer.x = event.clientX / innerWidth * 2 - 1; pointer.y = event.clientY / innerHeight * 2 - 1; });
   const nameEls = mainNodes.map(({ app }, i)=>{
-    const el = document.createElement('div'); el.className = 'node-name' + (isAlive(i) ? ' is-alive' : ''); el.textContent = app.title + (i===HEAD_FROM?' · FREE':'');
+    const el = document.createElement('div'); el.className = 'node-name' + (isAlive(i) ? ' is-alive' : ''); el.textContent = app.title + (i===HEAD_FROM&&!portraitLayout?' · FREE':'');
+    if(portraitLayout){
+      el.classList.add('paired-name');
+      if(i===HEAD_FROM)el.append(Object.assign(document.createElement('small'),{textContent:'FREE'}));
+    }
     document.body.append(el); return el;
   });
   document.querySelector('#free').onclick=()=>openCard(HEAD_FROM);
@@ -831,12 +862,12 @@ window.NR = window.NR || {};
     mainNodes.forEach((item, i)=>{
       const el = nameEls[i];
       if(focusIndex !== null || (portraitLayout && (-namePoint.copy(item.position).project(camera).y*.5+.5)*stage.clientHeight<gridTop)){ el.style.opacity = 0; return; }
-      namePoint.copy(item.position); namePoint.y -= 3.1;
+      namePoint.copy(item.position); namePoint.y -= portraitLayout?1.53:3.1;
       namePoint.project(camera);
       el.style.left = ((namePoint.x*.5+.5)*stage.clientWidth).toFixed(1) + 'px';
       el.style.top = ((-namePoint.y*.5+.5)*stage.clientHeight).toFixed(1) + 'px';
       // on a narrow screen only the live name stays, the others would crowd each other
-      const base = isAlive(i) ? .95 : (i === hoverIndex ? 1 : (stage.clientWidth < 600 ? 0 : .42));
+      const base = portraitLayout ? .94 : isAlive(i) ? .95 : (i === hoverIndex ? 1 : (stage.clientWidth < 600 ? 0 : .42));
       el.classList.toggle('is-hover', i === hoverIndex);
       el.style.opacity = (base * appear[i] * (revealedAt === Infinity ? 0 : 1)).toFixed(3);
     });
@@ -885,6 +916,9 @@ window.NR = window.NR || {};
     if(revealedAt === Infinity && time > 3.4) revealHeadline(time);   // in case the impulse never arrives
     mainNodes.forEach((_, i)=>{ const x = THREE.MathUtils.clamp((time - appearAt[i]) / .8, 0, 1); appear[i] = x * x * (3 - 2 * x); });
     headLine.material.opacity = .15 * appear[HEAD_FROM];
+    for(const {a,b,line,horizontal} of bridges){
+      line.material.opacity=(horizontal?.32:.21)*Math.min(appear[a],appear[b]);
+    }
     placeNames();
     const hoverNow = focusIndex===null ? hoverIndex : -1;
 

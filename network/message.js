@@ -87,7 +87,10 @@ function finish(){
  button.disabled=true;
  button.setAttribute('aria-label','Voice message complete');
  panel.classList.add('complete');
- setTimeout(()=>$('#caption').textContent='',400);
+ setTimeout(()=>{
+   $('#caption').textContent='Explore the systems that shape your life.';
+   panel.classList.add('has-subheading');
+ },400);
 }
 function begin(){
  if(started||$('#offers').hidden)return;
