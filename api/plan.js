@@ -8,10 +8,11 @@ module.exports = async function plan(req, res) {
   if (!/^application\/json(?:;|$)/i.test(req.headers['content-type'] || ''))
     return res.status(415).end();
   const {email,plan} = req.body || {};
-  if (plan !== 'camera' || typeof email !== 'string' || email.length > 254 ||
+  const selected=require('../assets/plans.json').find(item=>item.id===plan);
+  if (!selected || typeof email !== 'string' || email.length > 254 ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).end();
   const endpoint=process.env.PLANS_ENDPOINT;
-  if (!endpoint) return res.status(200).json({downloadUrl:'/assets/Speak%20clearly%20on%20camera.pdf'});
+  if (!endpoint) return res.status(200).json({downloadUrl:'/assets/'+encodeURIComponent(selected.title)+'.pdf'});
   try {
     const url=new URL(endpoint);
     if (url.protocol !== 'https:') throw Error();

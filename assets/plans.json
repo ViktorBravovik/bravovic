@@ -1,0 +1,38 @@
+[
+  {
+    "id": "camera",
+    "topic": "Communication",
+    "title": "Speak clearly on camera",
+    "line": "Open, cut, and finish on the point."
+  },
+  {
+    "id": "messages",
+    "topic": "Communication",
+    "title": "Write clearer messages",
+    "line": "Make one clear request in three lines."
+  },
+  {
+    "id": "attention",
+    "topic": "Focus",
+    "title": "Protect your attention",
+    "line": "Set up one distraction-free hour."
+  },
+  {
+    "id": "finish",
+    "topic": "Focus",
+    "title": "Finish what you start",
+    "line": "Turn an open task into a small win."
+  },
+  {
+    "id": "path",
+    "topic": "Direction",
+    "title": "Find your next step",
+    "line": "Test one possible path this week."
+  },
+  {
+    "id": "values",
+    "topic": "Direction",
+    "title": "Define your priorities",
+    "line": "Choose what deserves your time."
+  }
+]
