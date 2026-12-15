@@ -256,22 +256,26 @@ window.NR = window.NR || {};
   })();
   const headAnchor = new THREE.Vector3();
   const headTip = mainNodes[HEAD_FROM].node.tips.reduce((best, t)=> t.y > best.y ? t : best);
-  const firstLetter = document.createRange();
-  const headLinePos = new Float32Array(6), headLineColor = NR.muted(NR.palette.tissue,.6);
+  const targetLetter = [...headlineEl.children].find(el=>el.textContent.toLowerCase()==='s');
+  const headLinePos = new Float32Array(33*3);
   const headLineGeo = new THREE.BufferGeometry();
-  headLineGeo.setAttribute('position', new THREE.BufferAttribute(headLinePos,3));
-  headLineGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array([headLineColor.r,headLineColor.g,headLineColor.b,headLineColor.r,headLineColor.g,headLineColor.b]),3));
-  const headLine = new THREE.LineSegments(headLineGeo, new THREE.LineBasicMaterial({ vertexColors:true, opacity:.34, ...additive }));
+  headLineGeo.setAttribute('position',new THREE.BufferAttribute(headLinePos,3));
+  const headLine = new THREE.Line(headLineGeo,new THREE.LineBasicMaterial({color:NR.palette.membrane,...additive}));
+  const bendA=new THREE.Vector3(),bendB=new THREE.Vector3(),point=new THREE.Vector3();
+  const stem=new THREE.CubicBezierCurve3(headTip,bendA,bendB,headAnchor);
+  function onTipPlane(out,x,y){
+    headRay.set(x/stage.clientWidth*2-1,1-y/stage.clientHeight*2,.5).unproject(camera);
+    headRay.sub(camera.position).normalize();
+    out.copy(camera.position).addScaledVector(headRay,camera.position.distanceTo(headTip));
+  }
   headLine.frustumCulled = false;
   scene.add(headLine);
   outgoing[HEAD_FROM].push({ a:headTip, b:headAnchor, target:{ headline:true } });
   const headRay = new THREE.Vector3();
-  // The headline rests on that tip: its first letter sits on the end of the dendrite. It is as large as
-  // fits between the tip and the right edge, up to HEAD_MAX. Where the tip is off screen (a phone),
-  // the headline stays on screen and the line runs from the tip to the first letter.
+  // Keep the original left edge while aiming the one extension at the s in Choose.
   const HEAD_MAX = 72, HEAD_MARGIN = 16, HEAD_GAP = 34;
   const sizeCam = camera.clone();
-  let headSizedFor = '', letterX = 0, letterY = 0, headWidth = 0;
+  let headSizedFor = '', letterX = 0, targetX = 0, letterY = 0, headWidth = 0;
   const headScreen = { x:0, y:0 };
   function tipOnScreen(cam, out){
     const p = headTip.clone().project(cam);
@@ -289,11 +293,12 @@ window.NR = window.NR || {};
     const size = Math.max(16, Math.min(HEAD_MAX, 100 * room / natural));
     headlineEl.style.fontSize = size + 'px';
     headWidth = headlineEl.offsetWidth;
-    const text = headlineEl.querySelector('.ch').firstChild;
-    firstLetter.setStart(text, 0); firstLetter.setEnd(text, 1);
-    const letter = firstLetter.getBoundingClientRect(), box = headlineEl.getBoundingClientRect();
-    letterX = letter.left + letter.width*.5 - box.left;
-    letterY = letter.bottom - box.top - size*.2;   // the bottom of the glyph, not of the line box
+    const box=headlineEl.getBoundingClientRect();
+    const first=headlineEl.querySelector('.ch').getBoundingClientRect();
+    const target=targetLetter.getBoundingClientRect();
+    letterX=first.left+first.width*.5-box.left;
+    targetX=target.left+target.width*.5-box.left;
+    letterY=target.bottom-box.top-size*.16;
   }
   if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>{ headSizedFor = ''; });
   function placeHeadAnchor(){
@@ -303,12 +308,22 @@ window.NR = window.NR || {};
     const x = portraitLayout ? (stage.clientWidth - headWidth) / 2
       : THREE.MathUtils.clamp(headScreen.x - letterX, HEAD_MARGIN, Math.max(HEAD_MARGIN, stage.clientWidth - HEAD_MARGIN - headWidth));
     // the headline floats a short line above the tip, clear of the small neurons of the top row
-    const y = Math.max(stage.clientHeight<510?120:178, headScreen.y - letterY - HEAD_GAP);
+    const compact=stage.clientHeight<510;
+    const y = Math.max(compact?76:125, headScreen.y - letterY - HEAD_GAP - 86);
     headlineEl.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
-    const sx = x + letterX, sy = y + letterY;
-    headRay.set(sx/stage.clientWidth*2-1, -(sy/stage.clientHeight*2-1), .5).unproject(camera).sub(camera.position).normalize();
-    headAnchor.copy(camera.position).addScaledVector(headRay, camera.position.distanceTo(headTip));
-    headLinePos.set([headTip.x,headTip.y,headTip.z, headAnchor.x,headAnchor.y,headAnchor.z]);
+    if(!portfolio.classList.contains('is-scrolled')){
+      offers.style.top=(y+headlineEl.offsetHeight+(compact?6:14)).toFixed(1)+'px';
+    }
+    const sx = x + targetX, sy = y + letterY;
+    onTipPlane(headAnchor,sx,sy);
+    // Pass left of the desktop buttons or between them on a narrow screen.
+    const left=(stage.clientWidth-offers.offsetWidth)/2;
+    const gap=left+document.getElementById('free').offsetWidth+4;
+    const lane=headScreen.x<left-12 ? Math.min(left-22,headScreen.x+30) : gap;
+    const mid=y+headlineEl.offsetHeight+(compact?6:14);
+    onTipPlane(bendA,lane,mid+18);
+    onTipPlane(bendB,lane+(lane-sx)*.17,sy+4);
+    for(let i=0;i<=32;i++)stem.getPoint(i/32,point).toArray(headLinePos,i*3);
     headLineGeo.attributes.position.needsUpdate = true;
   }
   let headlineTimer = 0;
@@ -932,7 +947,8 @@ window.NR = window.NR || {};
     const signal=NR.palette.signal;
     sparks.forEach((s,i)=>{
       const {a,b}=s, t=Math.max(0,s.t), glow=s.t<0?0:.55+.45*Math.sin(Math.PI*t);
-      sparkPos[i*3]=a.x+(b.x-a.x)*t; sparkPos[i*3+1]=a.y+(b.y-a.y)*t; sparkPos[i*3+2]=a.z+(b.z-a.z)*t;
+      if(s.target.headline)stem.getPoint(t,point).toArray(sparkPos,i*3);
+      else {sparkPos[i*3]=a.x+(b.x-a.x)*t; sparkPos[i*3+1]=a.y+(b.y-a.y)*t; sparkPos[i*3+2]=a.z+(b.z-a.z)*t;}
       sparkCol[i*3]=signal.r*glow; sparkCol[i*3+1]=signal.g*glow; sparkCol[i*3+2]=signal.b*glow;
     });
     sparkGeo.setDrawRange(0,sparks.length);
