@@ -115,9 +115,61 @@ button.onclick=()=>{
  button.setAttribute('aria-label',paused?'Resume voice':'Pause voice');
  sync();
 };
-drawer.querySelector('details').addEventListener('toggle',event=>{
- if(event.target.open)drawer.scrollTo({top:drawer.scrollHeight,behavior:reduced?'instant':'smooth'});
+// Use the browser's English voice until a recording of the offer is available.
+const narration=Array.from(drawer.querySelectorAll('[data-offer-voice]'));
+const offerText=narration.map(line=>line.textContent).join(' ');
+let offset=0;
+const offerWords=narration.map(line=>{
+ const text=line.textContent;
+ const words=Array.from(text.matchAll(/\S+/g),match=>{
+   const span=document.createElement('span');
+   span.textContent=match[0];
+   return {span,index:offset+match.index};
+ });
+ offset+=text.length+1;
+ return words;
 });
+let offerSpeech;
+function restoreOffer(){
+ offerSpeech=undefined;
+ panel.classList.remove('checkout-speaking');
+ narration.forEach(line=>line.classList.remove('reading'));
+ offerWords.flat().forEach(({span})=>span.classList.remove('spoken'));
+ if(voice)draw();
+}
+function stopOffer(){
+ if(offerSpeech){
+   restoreOffer();
+   speechSynthesis.cancel();
+ }
+}
+window.addEventListener('bravovic:checkout-open',()=>{
+ if(!window.speechSynthesis || !window.SpeechSynthesisUtterance)return;
+ stopOffer();
+ sync();
+ panel.hidden=false;
+ const speech=new SpeechSynthesisUtterance(offerText);
+ speech.lang='en-US';
+ offerSpeech=speech;
+ speech.onstart=()=>{
+   if(offerSpeech!==speech)return;
+   narration.forEach((line,index)=>{
+     line.replaceChildren(...offerWords[index].flatMap(({span},i)=>i?[' ',span]:[span]));
+     line.classList.add('reading');
+   });
+   panel.classList.add('checkout-speaking');
+ };
+ speech.onboundary=event=>{
+   if(offerSpeech!==speech)return;
+   for(const {span,index} of offerWords.flat()){
+     if(index<=event.charIndex)span.classList.add('spoken');
+   }
+ };
+ speech.onend=speech.onerror=()=>{if(offerSpeech===speech)restoreOffer()};
+ speechSynthesis.speak(speech);
+});
+drawer.addEventListener('close',stopOffer);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopOffer()});
 document.addEventListener('visibilitychange',sync);
 window.addEventListener('bravovic:demo-purchase',finish);
 
