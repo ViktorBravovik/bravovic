@@ -42,7 +42,6 @@ function tick(){
      for(const [starts,,offer] of script){
        if(offer && elapsed>=starts[0] && !$(offer).classList.contains('revealed')){
          $(offer).classList.add('revealed');
-         if(offer==='#unlock')window.dispatchEvent(new Event('bravovic:offer-cue'));
        }
      }
      previous=text;

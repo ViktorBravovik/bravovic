@@ -242,52 +242,11 @@ window.NR = window.NR || {};
   tour.forEach((index, k)=> linkMains(index, tour[(k+1) % tour.length], NR.muted(NR.palette.tissue, .55)));
   [[0,3],[1,8],[2,6],[4,5],[5,9],[6,7],[3,7]].forEach(([a,b])=> linkMains(a, b, NR.muted(NR.palette.tissue, .38)));
 
-  // Connect the facing dendrites with curved, fine lines.
-  const bridges=[];
-  function bridge(a,b){
-    const start=nearestTip(mainNodes[a].node.tips,positions[b]);
-    const stop=nearestTip(mainNodes[b].node.tips,positions[a]);
-    const control=start.clone().lerp(stop,.5);
-    const delta=positions[b].clone().sub(positions[a]);
-    control.x-=delta.y*.09;
-    control.y+=delta.x*.09;
-    const path=new THREE.QuadraticBezierCurve3(start,control,stop);
-    const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(path.getPoints(22)),
-      new THREE.LineBasicMaterial({color:NR.palette.membrane,...additive}));
-    scene.add(line);
-    bridges.push({a,b,line,horizontal:Math.abs(delta.x)>Math.abs(delta.y)});
-  }
-  if(portraitLayout){
-    for(let i=0;i<10;i++){
-      if(i%2===0)bridge(i,i+1);
-      if(i<8)bridge(i,i+2);
-    }
-  }else{
-    const connected=new Set([0]), edges=new Set();
-    while(connected.size<positions.length){
-      let best=[0,0],distance=Infinity;
-      for(const a of connected)for(let b=0;b<positions.length;b++){
-        if(connected.has(b))continue;
-        const d=positions[a].distanceToSquared(positions[b]);
-        if(d<distance){distance=d;best=[a,b];}
-      }
-      bridge(...best);edges.add(linkKey(...best));connected.add(best[1]);
-    }
-    for(let a=0;a<positions.length;a++){
-      const near=positions.map((p,b)=>({b,d:p.distanceToSquared(positions[a])}))
-        .filter(v=>v.b!==a).sort((l,r)=>l.d-r.d).slice(0,2);
-      for(const {b} of near)if(!edges.has(linkKey(a,b))){
-        bridge(a,b);edges.add(linkKey(a,b));
-      }
-    }
-  }
-  // In portrait, the extension starts from the outermost small neuron
-  // reaches up to the first letter, and the energy that arrives there lights the whole headline.
   const HEAD_FROM = 0;
-  const headlineEl=document.getElementById('headline');
+  const offerSource = apps.findIndex(app=>app.id==='skills-os');
   const headAnchor = new THREE.Vector3();
-  const outerCell=satelliteGroups[HEAD_FROM].reduce((l,r)=>l.position.x<r.position.x?l:r);
-  const headTip = portraitLayout ? outerCell.position : mainNodes[HEAD_FROM].node.tips.reduce((best, t)=> t.y > best.y ? t : best);
+  const headTip = satelliteGroups[offerSource].reduce((right,cell)=>
+    cell.position.x>right.position.x ? cell : right).position;
   const headLinePos = new Float32Array(33*3);
   const headLineGeo = new THREE.BufferGeometry();
   headLineGeo.setAttribute('position',new THREE.BufferAttribute(headLinePos,3));
@@ -296,7 +255,6 @@ window.NR = window.NR || {};
   const stem=new THREE.CubicBezierCurve3(headTip,bendA,bendB,headAnchor);
   headLine.frustumCulled = false;
   scene.add(headLine);
-  outgoing[HEAD_FROM].push({ a:headTip, b:headAnchor, target:{ headline:true } });
   const headRay = new THREE.Vector3();
   const offers=document.querySelector("#offers");
 
@@ -327,16 +285,14 @@ window.NR = window.NR || {};
     out.copy(camera.position).addScaledVector(headRay,camera.position.distanceTo(headTip));
   }
   let headlineTimer = 0;
-  function flareHeadline(){
+  function flashOffer(){
     if(!unlockButton.classList.contains('revealed'))return;
-  unlockButton.classList.remove('is-lit');
-  void unlockButton.offsetWidth;
-  unlockButton.classList.add('is-lit');
+    unlockButton.classList.add('is-lit');
     clearTimeout(headlineTimer);
     headlineTimer = setTimeout(()=> unlockButton.classList.remove('is-lit'), 420);
   }
 
-  window.addEventListener("bravovic:offer-cue",()=>{anchorBox=null;flareHeadline();});
+  let nextOfferPulse = 0;
   const lineGeo = new THREE.BufferGeometry();
   lineGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(lineVerts),3));
   lineGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(lineCols),3));
@@ -412,7 +368,7 @@ window.NR = window.NR || {};
   const beats = mainNodes.map((_, i)=> ({ next:i === HEAD_FROM ? 1.0 : .5 + i*.37, last:-99, sent:true, nudge:0 }));
   function arrive(target, time){
     if(!target) return;
-    if(target.headline){ revealHeadline(time); return; }
+    if(target.offer){ if(headLine.visible)flashOffer(); return; }
     if(target.main !== undefined){ if(!isAlive(target.main)) return; beats[target.main].nudge = Math.max(beats[target.main].nudge, .45); return; }
     target.flash = 1; target.hit = time;
   }
@@ -924,15 +880,23 @@ window.NR = window.NR || {};
     camera.lookAt(lookNow);
     camera.updateMatrixWorld();
     headLine.visible = focusIndex===null && unlockButton.classList.contains('revealed');
-    if(headLine.visible) placeHeadAnchor();
+    if(headLine.visible){
+      placeHeadAnchor();
+      if(time>=nextOfferPulse){
+        launch(headTip,headAnchor,{offer:true},.95);
+        nextOfferPulse=time+7;
+      }
+    }else{
+      anchorBox=null;
+      for(let i=sparks.length-1;i>=0;i--){
+        if(sparks[i].target.offer)sparks.splice(i,1);
+      }
+    }
     if(revealedAt === Infinity && time > 3.4) revealHeadline(time);   // in case the impulse never arrives
     mainNodes.forEach((_, i)=>{ const x = THREE.MathUtils.clamp((time - appearAt[i]) / .8, 0, 1); appear[i] = x * x * (3 - 2 * x); });
-    headLine.material.opacity = (unlockButton.classList.contains('is-lit')?.8:.28) * appear[HEAD_FROM];
+    headLine.material.opacity = (unlockButton.classList.contains('is-lit')?.8:.28) * appear[offerSource];
     if(unlockButton.classList.contains('is-lit'))headLine.material.color.setHex(0xffc568);
     else headLine.material.color.copy(NR.palette.membrane);
-    for(const {a,b,line,horizontal} of bridges){
-      line.material.opacity=(horizontal?.32:.21)*Math.min(appear[a],appear[b]);
-    }
     placeNames();
     const hoverNow = focusIndex===null ? hoverIndex : -1;
 
@@ -946,7 +910,7 @@ window.NR = window.NR || {};
       if(time>=beat.next && rest>.6){ beat.next=time+.4; }
       else if(time>=beat.next){ beat.last=time; beat.next=time+BEAT*(.9+.2*rand()); beat.sent=false; }
       const since=time-beat.last, pulse=Math.exp(-since*5);
-      if(!beat.sent&&since>=WAVE_TO_TIPS){ beat.sent=true; outgoing[index].forEach((route)=>{ if(route.target.headline&&focusIndex!==null) return; if(route.target.main!==undefined&&!isAlive(route.target.main)) return; launch(route.a,route.b,route.target); }); }
+      if(!beat.sent&&since>=WAVE_TO_TIPS){ beat.sent=true; outgoing[index].forEach((route)=>{ if(route.target.main!==undefined&&!isAlive(route.target.main)) return; launch(route.a,route.b,route.target); }); }
       beat.nudge*=Math.exp(-dt*3);
       // a resting neuron goes back to its waiting-dim state (front below zero), so it is plainly off
       item.node.uniforms.uFront.value=Math.min(1.15,since*1.3)*(1-rest)-.5*rest;
@@ -1009,7 +973,7 @@ window.NR = window.NR || {};
     const signal=NR.palette.signal;
     sparks.forEach((s,i)=>{
       const {a,b}=s, t=Math.max(0,s.t), glow=s.t<0?0:.55+.45*Math.sin(Math.PI*t);
-      if(s.target.headline)stem.getPoint(t,point).toArray(sparkPos,i*3);
+      if(s.target.offer)stem.getPoint(t,point).toArray(sparkPos,i*3);
       else {sparkPos[i*3]=a.x+(b.x-a.x)*t; sparkPos[i*3+1]=a.y+(b.y-a.y)*t; sparkPos[i*3+2]=a.z+(b.z-a.z)*t;}
       sparkCol[i*3]=signal.r*glow; sparkCol[i*3+1]=signal.g*glow; sparkCol[i*3+2]=signal.b*glow;
     });

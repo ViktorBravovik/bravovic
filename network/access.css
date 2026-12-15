@@ -99,13 +99,9 @@
 #headline{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #offers:not([hidden]){flex-direction:row;align-items:center;justify-content:center;gap:10px;width:max-content;max-width:calc(100vw - 24px)}
 #offers{top:calc(var(--note-top) + var(--voice-height) + var(--caption-space) + 8px)}
-#offers #unlock{order:0;width:auto}
+#offers #unlock{order:0;width:auto;background:transparent;color:var(--text-dim);border-color:#ffbf60b3;box-shadow:none}
 #offers button{white-space:nowrap}
-#offers #unlock.is-lit{animation:offer-flash .7s ease-out}
-@keyframes offer-flash{
-  0%,100%{box-shadow:0 0 22px #ffb45439,inset 0 1px 0 #fff6;filter:brightness(1)}
-  30%{box-shadow:0 0 12px #ffe2a8,0 0 38px #ffb454b0,inset 0 1px 0 #fff;filter:brightness(1.25)}
-}
+#offers #unlock.is-lit{background:linear-gradient(#ffda9c,#ffb454);color:#201505;box-shadow:0 0 24px #ffb45480}
 @media(max-width:620px){
   #offers button,#offers #unlock{font-size:clamp(12px,3.5vw,16px);padding:0 clamp(10px,3vw,18px);line-height:42px}
 }
