@@ -478,7 +478,7 @@ html.intro .logo, html.intro .plans-intro, html.intro .plans-grid, html.intro .f
 
 <button class="intro-hit" id="introHit" type="button" aria-label="Enter"></button>
 <div id="neuronVoice" aria-hidden="true">
-  <span>You’ve got your plan.</span>
+  <span>You get your plan right away.</span>
   <span>Now, step inside my mind.</span>
 </div>
 <div id="flightVoice" aria-hidden="true">
@@ -1126,7 +1126,14 @@ window.addEventListener('bravovic:product-received', async () => {
   "use strict";
   var reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
-  // Keep one music source running across the two flights and the form.
+  // Decode the second cue during the first flight, on the unlocked context.
+  let cue,spoken;
+  async function decodeCue(name){
+    try{
+      const response=await fetch('assets/'+name+'.m4a');
+      return await context.decodeAudioData(await response.arrayBuffer());
+    }catch(error){console.warn(name,error)}
+  }
   const musicData=fetch('assets/space-loop.m4a').then(r=>r.arrayBuffer()).catch(()=>null);
   let context,source,volume,phase='intro';
   function level(target,seconds){
@@ -1141,11 +1148,13 @@ window.addEventListener('bravovic:product-received', async () => {
     try{
       context=new (window.AudioContext||window.webkitAudioContext)();
       await context.resume();
+      decodeCue('intrigue').then(buffer=>cue=buffer);
+      decodeCue('inside').then(buffer=>spoken=buffer);
       const data=await musicData;
       if(!data)return;
       source=context.createBufferSource();
       source.buffer=await context.decodeAudioData(data);
-      if(phase==='end')return;
+      if(phase==='end'||phase==='flight')return;
       source.loop=true;
       source.loopEnd=Math.min(14.24,source.buffer.duration);
       volume=context.createGain();
@@ -1155,9 +1164,29 @@ window.addEventListener('bravovic:product-received', async () => {
       level(phase==='intro'?.17:phase==='form'?.42:.63,.45);
     }catch(error){console.warn('Music unavailable',error)}
   }
-  window.addEventListener('bravovic:flight-resumed',()=>{
+  window.addEventListener('bravovic:product-received',()=>{
     phase='flight';
-    level(.65,5.4);
+    if(!context)return;
+    context.resume().catch(()=>{});
+    const now=context.currentTime;
+    level(0,1.1);
+    if(spoken){
+      const voice=context.createBufferSource();
+      voice.buffer=spoken;
+      voice.connect(context.destination);
+      voice.start(now+.42);
+    }
+    if(!cue){level(.16,.32);return}
+    if(source?.buffer)source.stop(now+1.15);
+    source=context.createBufferSource();
+    source.buffer=cue;
+    volume=context.createGain();
+    source.connect(volume).connect(context.destination);
+    volume.gain.setValueAtTime(0,now);
+    volume.gain.linearRampToValueAtTime(.20,now+1.05);
+    volume.gain.setValueAtTime(.20,now+5.85);
+    volume.gain.linearRampToValueAtTime(.46,now+6.7);
+    source.start(now);
   },{once:true});
   window.addEventListener('bravovic:neurons-visible',()=>{
     phase='end';
@@ -1254,13 +1283,13 @@ window.addEventListener('bravovic:product-received', async () => {
           {delay:fade,duration:end-fade,easing:"ease-in-out",fill:"both"});
       });
   }
-  window.addEventListener("bravovic:flight-resumed",()=>{
+  window.addEventListener("bravovic:product-received",()=>{
     const voice=document.getElementById("neuronVoice");
     playCaptions(voice,[
-      {words:[230,550,820,1110],fade:1850,end:2240},
-      {words:[2290,2700,2960,3340,3570],fade:4140,end:4580}
+      {words:[420,620,850,1040,1850,2120],fade:2690,end:3100},
+      {words:[3290,4610,4910,5300,5500],fade:5930,end:6240}
     ]);
-    setTimeout(()=>voice.remove(),4600);
+    setTimeout(()=>voice.remove(),6250);
   },{once:true});
 
   function fadeIn(el){
