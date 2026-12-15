@@ -478,13 +478,13 @@ html.intro .logo, html.intro .plans-intro, html.intro .plans-grid, html.intro .f
 
 <button class="intro-hit" id="introHit" type="button" aria-label="Enter"></button>
 <div id="neuronVoice" aria-hidden="true">
-  <span>You get your plan right away, pal.</span>
-  <span>Now… step inside my…</span>
+  <span>You get your plan right away, pal</span>
+  <span>Now step inside my</span>
 </div>
 <div id="flightVoice" aria-hidden="true">
   <span>What are you struggling with?</span>
-  <span>Maybe I can save you some time.</span>
-  <span>Choose your challenge.</span>
+  <span>Maybe I can save you some time</span>
+  <span>Choose your challenge</span>
 </div>
 <button class="intro-cta" id="introCta" type="button">CLICK STAR</button>
 
@@ -994,8 +994,7 @@ window.addEventListener('bravovic:product-received', async () => {
     page.addEventListener('transitionend',finish);
     document.documentElement.classList.add('departing');
   });
-  await faded;
-  document.getElementById('plansForm').reset();
+  faded.then(()=>document.getElementById('plansForm').reset());
   const go = () => location.assign(destination);
   const paint = await prepare();
   if (!paint || (motion.matches && !isDemo)) return go();
@@ -1015,7 +1014,7 @@ window.addEventListener('bravovic:product-received', async () => {
   skip.style.opacity='0';
   const resize = () => sizeCanvas(canvas);
   resize();
-  if(introCanvas)paint(canvas,introTime,true);
+
   addEventListener('resize',resize);
   const start = performance.now();
   const offset = introCanvas ? introTime : 0;
@@ -1023,7 +1022,11 @@ window.addEventListener('bravovic:product-received', async () => {
   let revealStart;
   function frame(now) {
     const elapsed = Math.max(0, (now - start) / 1000);
-    const time = offset + elapsed;
+    // Move from the first frame of the fade. Integrating 0.25x to 1x
+    // over 2.56s recovers the original 0.96s offset before the close-up.
+    const ramp = Math.min(elapsed, 2.56);
+    const travel = elapsed - .75 * ramp * (1 - ramp / 5.12);
+    const time = offset + travel;
     const inside=Math.max(0,time-enterCanal);
     if(time>=revealAt && neuronReady && revealStart===undefined){
       revealStart=time;
@@ -1053,7 +1056,7 @@ window.addEventListener('bravovic:product-received', async () => {
     }
     // Ease forward inside the passage while the live page comes into view.
     const cameraTime=earTime(time);
-    skip.style.opacity=smooth(.95,1.65,elapsed)*(1-smooth(6.65,7.35,time));
+    skip.style.opacity=smooth(.95,1.65,travel)*(1-smooth(6.65,7.35,time));
     try {
       paint(canvas, cameraTime, Boolean(introCanvas));
 
