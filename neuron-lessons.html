@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Brain System</title>
+<link rel="preconnect" href="https://fonts.gstatic.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600&family=Playfair+Display:wght@500;600&family=Inter+Tight:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/network/portfolio.css">
+<link rel="stylesheet" href="/network/access.css"></head>
+<body>
+<main id="portfolio" aria-label="Портфоліо застосунків у нейронній мережі">
+  <div id="stage"><canvas id="brain-canvas"></canvas></div>
+  <div class="portfolio-chrome">
+    <header class="portfolio-header">
+      <div class="portfolio-brand"><span class="brand-mark"></span><span>BRAIN SYSTEM</span><span class="brand-stage">preview</span></div>
+      <div class="portfolio-count"><span id="live-count">01</span> / 10 <span class="count-word">unlocked</span></div>
+    </header>
+    <p id="subline" class="portfolio-subline">10 apps for your mind. Try the first free.</p>
+    <h1 id="headline" class="portfolio-headline">Choose any neuron</h1>
+    <div id="offers">
+      <button id="free">Try first app free</button>
+      <button id="unlock">Unlock all 10 apps ↗</button>
+    </div>
+    <output id="result" aria-live="polite"></output>
+    <dialog id="checkout" aria-labelledby="offerTitle">
+      <button id="dismiss" aria-label="Close">×</button>
+      <small>BRAVOVIC &nbsp; / &nbsp; FULL ACCESS</small>
+      <h2 id="offerTitle">Unlock all 10 apps</h2>
+      <p>Start with a habit. Practice your voice. Take the next step in any direction.</p>
+      <div id="contents"></div>
+      <div class="price">All 10 apps <strong>Demo</strong></div>
+      <button id="confirm">Simulate Apple Pay</button>
+      <p class="fine">Preview only · No charge or subscription</p>
+    </dialog>
+    <div class="scroll-hint" aria-hidden="true">Swipe up for all 10</div>
+    <section id="app-card-root" aria-live="polite"></section>
+  </div>
+</main>
+
+<script src="/network/three.min.js"></script>
+<script src="/network/vendor/CopyShader.js"></script>
+<script src="/network/vendor/LuminosityHighPassShader.js"></script>
+<script src="/network/vendor/EffectComposer.js"></script>
+<script src="/network/vendor/RenderPass.js"></script>
+<script src="/network/vendor/ShaderPass.js"></script>
+<script src="/network/vendor/UnrealBloomPass.js"></script>
+<script src="/network/rng.js"></script>
+<script src="/network/palette.js"></script>
+<script src="/network/post.js"></script>
+<script src="/network/neuron.js"></script>
+<script src="/network/portfolio.js"></script>
+</body>
+</html>
