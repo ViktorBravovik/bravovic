@@ -398,7 +398,7 @@ window.NR = window.NR || {};
   // Overview: all ten neurons sit in the middle of the screen, whatever its shape. The camera backs off
   // until every neuron (with its dendrites) fits, then slides so the whole group is centred between the
   // header at the top and the legend at the bottom.
-  const FIT_PAD = 3.1, FIT_X = .96, FIT_BOTTOM = -.88;
+  const FIT_PAD = 3.1, FIT_X = .96, FIT_TOP = .60, FIT_BOTTOM = -.88;
   const fitCam = camera.clone(), fitPoint = new THREE.Vector3();
   let maxScroll = 0, overviewScroll = 0, unitsPerPx = .01;
   function fitBounds(){
@@ -431,7 +431,6 @@ window.NR = window.NR || {};
       overviewScroll=Math.min(overviewScroll,maxScroll);
       return;
     }
-    const FIT_TOP = 1 - 2 * (offers.getBoundingClientRect().bottom + 22) / stage.clientHeight;
     fitCam.aspect = camera.aspect; fitCam.fov = camera.fov; fitCam.updateProjectionMatrix();
     const look = new THREE.Vector3(0,3.6,-20), pos = new THREE.Vector3(0,1.5,15);
     let b;
