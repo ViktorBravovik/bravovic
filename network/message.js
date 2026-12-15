@@ -21,15 +21,21 @@ let voice;
 const button=$('#pause');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function draw(time){
- c.clearRect(0,0,400,72);
- c.lineWidth=5;
+ // Mirror the recorded envelope around a hairline. Keep the tails quiet.
+ c.clearRect(0,0,444,400);
+ c.fillStyle='#97d7ff66';
+ c.fillRect(0,199,444,2);
+ c.lineWidth=6;
  c.lineCap='round';
- for(let i=0;i<50;i++){
-   const cursor=Math.round(time*100);
-   const level=(levels[cursor+i-25]||0)/255;
-   const h=1+30*level*Math.sin(Math.PI*(i+.5)/50)**.5;
-   c.strokeStyle=i/50<time/duration?'#ffbf65':'#9ddcff';
-   c.beginPath();c.moveTo(i*8+4,36-h);c.lineTo(i*8+4,36+h);c.stroke();
+ const cursor=Math.round((time || .57)*100);
+ for(let i=0;i<37;i++){
+   const j=cursor+2*(i-14);
+   const level=((levels[j]||0)/255)**1.6;
+   const spread=i<14?4.1:7.5;
+   const taper=Math.exp(-.5*((i-14)/spread)**2);
+   const h=1.8+183*level*taper*(i===14?1:.45+.4*Math.abs(Math.sin(i*3.94)));
+   c.strokeStyle=(i+.5)/37<time/duration?'#ffbf65':'#a9dfff';
+   c.beginPath();c.moveTo(i*12+6,200-h);c.lineTo(i*12+6,200+h);c.stroke();
  }
 }
 let duration=25.25,paused=false,started=false,previous='',frame;
