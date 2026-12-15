@@ -106,9 +106,9 @@ window.NR = window.NR || {};
   // Far enough apart that the ring of small neurons round one big neuron never reaches the next:
   // Five paired rows in portrait. The wide composition stays independent.
   const portraitLayout = window.innerWidth / window.innerHeight < .8;
-  const rowPitch=5.55;
+  const rowPitch=4.25;
   const positions = portraitLayout ? apps.map((_,i)=>
-    new THREE.Vector3(i%2 ? 3.3 : -3.3, (2-Math.floor(i/2))*rowPitch, -20)
+    new THREE.Vector3(i%2 ? 2.85 : -2.85, (2-Math.floor(i/2))*rowPitch, -20)
   ) : [
     // scattered, not in rows: different heights and depths, still far enough apart
     [-10.6, 5.2, -20], [-5.0, 6.6, -22], [0.4, 4.0, -19], [5.8, 6.2, -21.5], [10.6, 3.6, -20],
@@ -242,46 +242,49 @@ window.NR = window.NR || {};
   tour.forEach((index, k)=> linkMains(index, tour[(k+1) % tour.length], NR.muted(NR.palette.tissue, .55)));
   [[0,3],[1,8],[2,6],[4,5],[5,9],[6,7],[3,7]].forEach(([a,b])=> linkMains(a, b, NR.muted(NR.palette.tissue, .38)));
 
-  // Join facing branches within each row and along the inside of both columns.
+  // Connect the facing dendrites with curved, fine lines.
   const bridges=[];
+  function bridge(a,b){
+    const start=nearestTip(mainNodes[a].node.tips,positions[b]);
+    const stop=nearestTip(mainNodes[b].node.tips,positions[a]);
+    const control=start.clone().lerp(stop,.5);
+    const delta=positions[b].clone().sub(positions[a]);
+    control.x-=delta.y*.09;
+    control.y+=delta.x*.09;
+    const path=new THREE.QuadraticBezierCurve3(start,control,stop);
+    const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(path.getPoints(22)),
+      new THREE.LineBasicMaterial({color:NR.palette.membrane,...additive}));
+    scene.add(line);
+    bridges.push({a,b,line,horizontal:Math.abs(delta.x)>Math.abs(delta.y)});
+  }
   if(portraitLayout){
-    function bridge(a,b){
-      const horizontal=b===a+1;
-      const inward=a%2===0?1:-1;
-      function end(index,direction){
-        const center=positions[index];
-        const target=center.clone().add(new THREE.Vector3(horizontal?direction*3:inward*1.3,horizontal?0:-direction*2.3,0));
-        return nearestTip(mainNodes[index].node.tips,target);
-      }
-      const start=end(a,1),stop=end(b,-1);
-      const control=start.clone().lerp(stop,.5);
-      if(horizontal) control.y-=.63;
-      else control.x+=inward*1.15;
-      const path=new THREE.QuadraticBezierCurve3(start,control,stop);
-      const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(path.getPoints(22)),
-        new THREE.LineBasicMaterial({color:NR.palette.membrane,...additive}));
-      scene.add(line);
-      bridges.push({a,b,line,horizontal});
-    }
     for(let i=0;i<10;i++){
       if(i%2===0)bridge(i,i+1);
       if(i<8)bridge(i,i+2);
+    }
+  }else{
+    const connected=new Set([0]), edges=new Set();
+    while(connected.size<positions.length){
+      let best=[0,0],distance=Infinity;
+      for(const a of connected)for(let b=0;b<positions.length;b++){
+        if(connected.has(b))continue;
+        const d=positions[a].distanceToSquared(positions[b]);
+        if(d<distance){distance=d;best=[a,b];}
+      }
+      bridge(...best);edges.add(linkKey(...best));connected.add(best[1]);
+    }
+    for(let a=0;a<positions.length;a++){
+      const near=positions.map((p,b)=>({b,d:p.distanceToSquared(positions[a])}))
+        .filter(v=>v.b!==a).sort((l,r)=>l.d-r.d).slice(0,2);
+      for(const {b} of near)if(!edges.has(linkKey(a,b))){
+        bridge(a,b);edges.add(linkKey(a,b));
+      }
     }
   }
   // In portrait, the extension starts from the outermost small neuron
   // reaches up to the first letter, and the energy that arrives there lights the whole headline.
   const HEAD_FROM = 0;
-  const headlineEl = document.getElementById('headline');
-  // every letter in its own span, so the opening can light the headline letter by letter
-  (()=>{
-    const text = headlineEl.textContent; headlineEl.textContent = '';
-    [...text].forEach((ch, i)=>{
-      if(ch === ' '){ headlineEl.append(' '); return; }
-      const span = document.createElement('span'); span.className = 'ch'; span.textContent = ch;
-      span.style.transitionDelay = (i * .045).toFixed(3) + 's';
-      headlineEl.append(span);
-    });
-  })();
+  const headlineEl=document.getElementById('headline');
   const headAnchor = new THREE.Vector3();
   const outerCell=satelliteGroups[HEAD_FROM].reduce((l,r)=>l.position.x<r.position.x?l:r);
   const headTip = portraitLayout ? outerCell.position : mainNodes[HEAD_FROM].node.tips.reduce((best, t)=> t.y > best.y ? t : best);
@@ -291,76 +294,49 @@ window.NR = window.NR || {};
   const headLine = new THREE.Line(headLineGeo,new THREE.LineBasicMaterial({color:NR.palette.membrane,...additive}));
   const bendA=new THREE.Vector3(),bendB=new THREE.Vector3(),point=new THREE.Vector3();
   const stem=new THREE.CubicBezierCurve3(headTip,bendA,bendB,headAnchor);
+  headLine.frustumCulled = false;
+  scene.add(headLine);
+  outgoing[HEAD_FROM].push({ a:headTip, b:headAnchor, target:{ headline:true } });
+  const headRay = new THREE.Vector3();
+  const offers=document.querySelector("#offers");
+
+  const unlockButton=document.querySelector('#unlock');
+  function tipOnScreen(cam,out){
+    const p=headTip.clone().project(cam);
+    out.x=(p.x*.5+.5)*stage.clientWidth;
+    out.y=(-p.y*.5+.5)*stage.clientHeight;
+    return out;
+  }
+  const headScreen={x:0,y:0};
+  let anchorBox=null;
+  function placeHeadAnchor(){
+    if(!anchorBox)anchorBox=unlockButton.getBoundingClientRect();
+    tipOnScreen(camera,headScreen);
+    const sx=anchorBox.left+anchorBox.width*.5,sy=anchorBox.bottom;
+    onTipPlane(headAnchor,sx,sy);
+    const midY=Math.max(sy+12,headScreen.y-12);
+    onTipPlane(bendA,headScreen.x,midY);
+    onTipPlane(bendB,sx,midY);
+    for(let i=0;i<=32;i++)stem.getPoint(i/32,point).toArray(headLinePos,i*3);
+    headLineGeo.attributes.position.needsUpdate=true;
+  }
+  window.addEventListener('resize',()=>{anchorBox=null;});
   function onTipPlane(out,x,y){
     headRay.set(x/stage.clientWidth*2-1,1-y/stage.clientHeight*2,.5).unproject(camera);
     headRay.sub(camera.position).normalize();
     out.copy(camera.position).addScaledVector(headRay,camera.position.distanceTo(headTip));
   }
-  headLine.frustumCulled = false;
-  scene.add(headLine);
-  outgoing[HEAD_FROM].push({ a:headTip, b:headAnchor, target:{ headline:true } });
-  const headRay = new THREE.Vector3();
-  // Keep the original left edge while aiming the one extension at the C in Choose.
-  const HEAD_MAX = 72, HEAD_MARGIN = 16, HEAD_GAP = 34;
-  const sizeCam = camera.clone();
-  let headSizedFor = '', letterX = 0, letterY = 0, headWidth = 0;
-  const headScreen = { x:0, y:0 };
-  function tipOnScreen(cam, out){
-    const p = headTip.clone().project(cam);
-    out.x = (p.x*.5+.5)*stage.clientWidth; out.y = (-p.y*.5+.5)*stage.clientHeight;
-    return out;
-  }
-  let titleHeight,offerWidth;
-  function sizeHeadline(){
-    // sized for the overview, so flying back from a close-up does not make it jump in size
-    sizeCam.copy(camera); sizeCam.position.copy(baseCamera); sizeCam.lookAt(baseLook); sizeCam.updateMatrixWorld();
-    const tip = tipOnScreen(sizeCam, {});
-    headlineEl.style.fontSize = '100px';
-    const natural = headlineEl.offsetWidth;
-    // on a phone the headline uses the full width, centred; elsewhere it starts at the dendrite tip
-    const room = portraitLayout ? stage.clientWidth - 2*HEAD_MARGIN : stage.clientWidth - HEAD_MARGIN - Math.max(HEAD_MARGIN, tip.x);
-    const size = Math.max(16, Math.min(HEAD_MAX, 100 * room / natural));
-    headlineEl.style.fontSize = size + 'px';
-    headWidth = headlineEl.offsetWidth;
-    titleHeight= headlineEl.offsetHeight;
-    offerWidth= offers.offsetWidth;
-    const box=headlineEl.getBoundingClientRect();
-    const first=headlineEl.querySelector('.ch').getBoundingClientRect();
-    letterX=first.left+first.width*.5-box.left;
-    letterY=first.bottom-box.top-size*.16;
-  }
-  if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>{ headSizedFor = ''; });
-  function placeHeadAnchor(){
-    const key = stage.clientWidth + 'x' + stage.clientHeight;
-    if(key !== headSizedFor){ headSizedFor = key; sizeHeadline(); }
-    tipOnScreen(camera, headScreen);
-    const x = portraitLayout ? (stage.clientWidth - headWidth) / 2
-      : THREE.MathUtils.clamp(headScreen.x - letterX, HEAD_MARGIN, Math.max(HEAD_MARGIN, stage.clientWidth - HEAD_MARGIN - headWidth));
-    // the headline floats a short line above the tip, clear of the small neurons of the top row
-    const compact=stage.clientHeight<510;
-    const y = portraitLayout ? mobileTitleY : Math.max(compact?76:125, headScreen.y - letterY - HEAD_GAP - 86);
-    headlineEl.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
-    if(!portfolio.classList.contains('is-scrolled')){
-      offers.style.top=(y+titleHeight+(compact?6:14)).toFixed(1)+'px';
-    }
-    const sx = x + letterX, sy = y + letterY;
-    onTipPlane(headAnchor,sx,sy);
-    // Only this hairline passes the left edge of the offers to touch C.
-    const left=(stage.clientWidth-offerWidth)/2;
-    const lane=Math.max(7,Math.min(left-18,sx-8));
-    const mid=y+titleHeight+(compact?6:14);
-    onTipPlane(bendA,portraitLayout?Math.max(5,headScreen.x-24):lane,mid+57);
-    onTipPlane(bendB,lane,sy+12);
-    for(let i=0;i<=32;i++)stem.getPoint(i/32,point).toArray(headLinePos,i*3);
-    headLineGeo.attributes.position.needsUpdate = true;
-  }
   let headlineTimer = 0;
   function flareHeadline(){
-    headlineEl.classList.add('is-lit');
+    if(!unlockButton.classList.contains('revealed'))return;
+  unlockButton.classList.remove('is-lit');
+  void unlockButton.offsetWidth;
+  unlockButton.classList.add('is-lit');
     clearTimeout(headlineTimer);
-    headlineTimer = setTimeout(()=> headlineEl.classList.remove('is-lit'), 420);
+    headlineTimer = setTimeout(()=> unlockButton.classList.remove('is-lit'), 420);
   }
 
+  window.addEventListener("bravovic:offer-cue",()=>{anchorBox=null;flareHeadline();});
   const lineGeo = new THREE.BufferGeometry();
   lineGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(lineVerts),3));
   lineGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(lineCols),3));
@@ -403,7 +379,7 @@ window.NR = window.NR || {};
   // Only a live application lights up; the one wired to the headline's first letter is always alive.
   const unlocked = new Set();
   const checkout=document.querySelector('#checkout');
-  const offers=document.querySelector('#offers');
+
   const prompts=[
     'When I reach for my phone, I will first…','Say one sentence aloud. What word deserves more emphasis?',
     'What is one question you could ask your next customer?', 'Combine two ideas you wrote down this week.',
@@ -436,7 +412,7 @@ window.NR = window.NR || {};
   const beats = mainNodes.map((_, i)=> ({ next:i === HEAD_FROM ? 1.0 : .5 + i*.37, last:-99, sent:true, nudge:0 }));
   function arrive(target, time){
     if(!target) return;
-    if(target.headline){ if(focusIndex===null) flareHeadline(); revealHeadline(time); return; }
+    if(target.headline){ revealHeadline(time); return; }
     if(target.main !== undefined){ if(!isAlive(target.main)) return; beats[target.main].nudge = Math.max(beats[target.main].nudge, .45); return; }
     target.flash = 1; target.hit = time;
   }
@@ -465,7 +441,7 @@ window.NR = window.NR || {};
   // Overview: all ten neurons sit in the middle of the screen, whatever its shape. The camera backs off
   // until every neuron (with its dendrites) fits, then slides so the whole group is centred between the
   // header at the top and the legend at the bottom.
-  const FIT_PAD = 3.1, FIT_X = .93, FIT_TOP = .34, FIT_BOTTOM = -.8;
+  const FIT_PAD = 3.1, FIT_X = .96, FIT_TOP = .60, FIT_BOTTOM = -.88;
   const fitCam = camera.clone(), fitPoint = new THREE.Vector3();
   let maxScroll = 0, overviewScroll = 0, unitsPerPx = .01;
   function fitBounds(){
@@ -483,18 +459,18 @@ window.NR = window.NR || {};
     if(portraitLayout){
       const w=stage.clientWidth,h=stage.clientHeight;
       mobileTitleY=THREE.MathUtils.clamp(h*.184,136,176);
-      const belowOffers=mobileTitleY+Math.min(72,w*.12)+122;
+      const belowOffers=offers.getBoundingClientRect().bottom+14;
       gridTop=belowOffers;
       stage.style.setProperty('--grid-top',gridTop+'px');
-      // Keep three pairs in the space below the controls, then scroll to the last two.
-      const scale=Math.min(w/12.6,(h-belowOffers)/18.45);
+      // Fit all five pairs below the controls in portrait.
+      const scale=Math.max(1,Math.min(w/11.2,(h-belowOffers-18)/21.4));
       const depth=h/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*scale);
-      const firstY=belowOffers+3.35*scale;
+      const firstY=belowOffers+2.3*scale;
       const center=positions[0].y+(firstY-h/2)/scale;
       baseLook.set(0,center,-20);
       baseCamera.set(0,center,depth-20);
       unitsPerPx=1/scale;
-      maxScroll=2*rowPitch;
+      maxScroll=0;
       overviewScroll=Math.min(overviewScroll,maxScroll);
       return;
     }
@@ -947,11 +923,13 @@ window.NR = window.NR || {};
     }
     camera.lookAt(lookNow);
     camera.updateMatrixWorld();
-    headLine.visible = focusIndex===null && !portfolio.classList.contains("is-scrolled");
+    headLine.visible = focusIndex===null && unlockButton.classList.contains('revealed');
     if(headLine.visible) placeHeadAnchor();
     if(revealedAt === Infinity && time > 3.4) revealHeadline(time);   // in case the impulse never arrives
     mainNodes.forEach((_, i)=>{ const x = THREE.MathUtils.clamp((time - appearAt[i]) / .8, 0, 1); appear[i] = x * x * (3 - 2 * x); });
-    headLine.material.opacity = .15 * appear[HEAD_FROM];
+    headLine.material.opacity = (unlockButton.classList.contains('is-lit')?.8:.28) * appear[HEAD_FROM];
+    if(unlockButton.classList.contains('is-lit'))headLine.material.color.setHex(0xffc568);
+    else headLine.material.color.copy(NR.palette.membrane);
     for(const {a,b,line,horizontal} of bridges){
       line.material.opacity=(horizontal?.32:.21)*Math.min(appear[a],appear[b]);
     }
