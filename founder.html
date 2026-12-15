@@ -1,0 +1,86 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bravovic · Founder preview</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#03070e;color:#f2f6fa;font:16px/1.45 system-ui,sans-serif}main{min-height:100svh;display:grid;place-content:center;text-align:center;padding:70px 16px;background:radial-gradient(ellipse at 50% 39%,#11345288,transparent 60%)}header,footer{position:absolute;left:5%;right:5%;top:24px;display:flex;justify-content:space-between;align-items:center}small,header,footer{font:600 10px/1.5 system-ui;letter-spacing:.16em;text-transform:uppercase;color:#9dbbd1}b,small{color:#ffc779}section{width:min(92vw,610px)}canvas{display:block;width:min(78vw,41svh,390px);margin:auto;aspect-ratio:1}h1{font:450 clamp(23px,4vw,36px)/1.18 system-ui;letter-spacing:-.035em;text-wrap:balance;min-height:3.6em;margin:0 auto 12px;max-width:24ch}#track{margin:auto;width:min(76vw,356px);height:2px;background:#abc3db33}#bar{background:#ffcc89;box-shadow:0 0 9px #ffb045;width:0;height:100%}button,label{cursor:pointer}button{font:600 15px system-ui;color:inherit;background:none;border:0;min-height:44px}button:focus-visible,label:focus-within{outline:2px solid #9ce5ff}.cta{background:linear-gradient(150deg,#ffdc9c,#ffb458);color:#241808;padding:16px 26px;border-radius:40px}#controls{display:flex;align-items:center;justify-content:center;gap:10px;margin:16px 0 20px}#clock,#pause{font:500 13px system-ui;color:#b1c9dd;font-variant-numeric:tabular-nums}footer{top:auto;bottom:12px;position:static;padding:14px 5%;margin-top:-54px;letter-spacing:.08em}input{position:absolute;width:1px;opacity:0}dialog{background:linear-gradient(150deg,#10263b,#070e17 65%);color:inherit;border:1px solid #95caef30;margin:0 0 0 auto;width:min(100%,430px);max-width:100%;height:100dvh;max-height:100dvh;padding:28px;overflow:auto}dialog[open]{animation:enter .32s ease-out}@keyframes enter{from{transform:translateX(100%)}}dialog::backdrop{background:#01050baa;backdrop-filter:blur(9px)}#close{float:right;font-size:24px;width:44px}h2{font-size:38px;line-height:1.08;font-weight:500;letter-spacing:-.05em;margin:38px 0 18px}p{color:#b7ccdd;font-size:15px}.row{display:flex;align-items:center;justify-content:space-between;padding:15px 0;border-bottom:1px solid #adceea27}strong{font-size:30px}dialog .cta,.wallet{display:block;width:100%;text-align:center;margin:14px auto;border-radius:12px;padding:14px}.wallet{background:white;color:black;font-weight:600}details{border:1px solid #bddfff44;padding:14px;border-radius:12px}summary{cursor:pointer}details p{border-bottom:1px solid #ffffff25;padding-bottom:8px}.fine{font-size:12px;text-align:center}#mode{max-width:50%}
+@media(max-width:600px){dialog{margin:auto 0 0;height:auto;max-height:92dvh;border-radius:24px 24px 0 0;padding:22px}h2{font-size:30px}@keyframes enter{from{transform:translateY(100%)}}}
+@media(prefers-reduced-motion:reduce){dialog[open]{animation:none}}
+</style>
+<header><b>BRAVOVIC</b><span>Founding access · Demo</span></header>
+<main><section>
+<canvas width="800" height="800" aria-label="Voice-reactive neuron"></canvas>
+<h1 id="line">A note from Viktor</h1>
+<div id="track" role="progressbar" aria-label="Message progress" aria-valuemin="0" aria-valuemax="100"><div id="bar"></div></div>
+<div id="controls"><button id="pause">▶ Play preview</button><span id="clock">0:00 / 0:24</span></div>
+<button class="cta" id="buy">Get all 10 for $20 ↗</button>
+</section></main>
+<footer><span id="mode">Silent preview</span><label>+ Test your voice<input type="file" accept="audio/*"></label></footer>
+<dialog aria-labelledby="title"><button id="close" aria-label="Close">×</button>
+<small>Founding access · Preview</small>
+<h2 id="title">All 10 apps<br>One payment</h2>
+<p>Behavior OS is free. Get Voice OS today and the next eight apps as they launch.</p>
+<div class="row">Available today <b>2 of 10</b></div>
+<div class="row">In development <b>8 included</b></div>
+<p>Today’s price is locked in for you. No subscription or extra payments for these ten apps.</p>
+<div class="row">Total today <strong>$20 USD</strong></div>
+<p class="fine">Layout preview only · No payment will be taken</p>
+<div class="wallet">Apple Pay · Preview</div>
+<details><summary>Pay by card</summary><p>Email for access</p><p>Card number</p><p>MM / YY　　　 CVC</p><p>Billing country</p></details>
+<button class="cta" id="demo">Simulate purchase · $20</button>
+</dialog>
+<script>
+const $=q=>document.querySelector(q),canvas=$('canvas'),c=canvas.getContext('2d'),TAU=Math.PI*2;
+const script=[[0,'I’ve spent five years figuring out what works for me.'],[4.3,'I’m turning those lessons into ten apps.'],[7.5,'Two are ready. The first one’s free.'],[10.8,'Want to help me build the rest?'],[13.8,'Pay twenty dollars once.'],[16,'You get both apps today,'],[18.3,'and the next eight as I release them.'],[21.5,'Your price stays the same.']];
+const audio=new Audio();let ctx,meter,data,elapsed=0,duration=24,playing=false,finished=false,last=0,energy=0,loaded=false;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function draw(t,e){
+ c.clearRect(0,0,800,800);c.save();c.translate(400,400);c.globalCompositeOperation='lighter';
+ function glow(r,color){let g=c.createRadialGradient(0,0,0,0,0,r);g.addColorStop(0,color);g.addColorStop(1,'transparent');c.fillStyle=g;c.fillRect(-r,-r,r*2,r*2)}
+ glow(360,'#08436e88');
+ for(let i=0;i<52;i++){
+ c.beginPath();
+ for(let j=0;j<=240;j++){
+ let a=j/240*TAU,k=i/52,r=144+66*k+(14+e*52)*Math.sin(3*a+t+3*k)+17*Math.cos(5*a-t*.6-5*k)+9*Math.sin(9*a+7*k+t);
+ c.lineTo(Math.cos(a)*r,Math.sin(a)*r)}
+ c.closePath();c.strokeStyle=i%9?'#63ccff40':'#ffbc644f';c.lineWidth=i%9?1:2;c.stroke();
+ }
+ for(let i=0;i<80;i++){let a=i*2.4+t*.06,r=225+99*Math.sin(i*754+t*.19);c.fillStyle=i%5?'#97e3ff99':'#ffd69c';c.beginPath();c.arc(r*Math.cos(a),r*Math.sin(a),1+i%3,0,TAU);c.fill()}
+ glow(118+65*e,'#ff9528');glow(55+30*e,'#ffda82');glow(25+12*e,'white');c.restore()
+}
+function stop(){playing=false;audio.pause();$('#pause').textContent='▶ Resume'}
+function end(){stop();finished=true;elapsed=duration;$('#pause').hidden=true;$('#line').textContent='All 10 apps. One payment.'}
+function stamp(s){return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')}
+function tick(now){
+ if(playing){
+ elapsed=loaded?audio.currentTime:elapsed+Math.max(0,now-last)/1000;
+ if(elapsed>=duration)end();
+ else $('#line').textContent=script.filter(([s])=>s<=elapsed*24/duration).at(-1)[1];
+ }
+ last=now;
+ let level=0;
+ if(playing&&loaded){meter.getByteTimeDomainData(data);let sum=0;for(const v of data)sum+=(v-128)**2;level=Math.min(1,Math.sqrt(sum/data.length)/4)}
+ else if(playing)level=.5+.25*Math.sin(elapsed*13)+.24*Math.cos(elapsed*19);
+ energy+=(level-energy)*.16;
+ draw(reduced?0:now*.0006,reduced?0:energy);
+ $('#bar').style.width=elapsed/duration*100+'%';$('#track').setAttribute('aria-valuenow',Math.round(elapsed/duration*100));
+ $('#clock').textContent=stamp(elapsed)+' / '+stamp(duration);
+ requestAnimationFrame(tick)
+}
+requestAnimationFrame(tick);
+document.onvisibilitychange=()=>{if(document.hidden) {if(playing)stop()}};
+$('#pause').onclick=async()=>{if(playing)return stop();if(finished)return;
+ if(loaded){await ctx.resume();await audio.play()}
+ last=performance.now();playing=true;$('#pause').textContent='Ⅱ Pause'};
+audio.onended=end;
+$('input').onchange=async ev=>{
+ const file=ev.target.files[0];if(!file)return;
+ stop();finished=false;elapsed=0;loaded=false;$('#pause').hidden=true;
+ if(!ctx){ctx=new AudioContext();meter=ctx.createAnalyser();ctx.createMediaElementSource(audio).connect(meter).connect(ctx.destination);data=new Uint8Array(meter.fftSize)}
+ if(audio.src)URL.revokeObjectURL(audio.src);
+ audio.onloadedmetadata=()=>{duration=audio.duration;loaded=true;$('#mode').textContent='Local voice · Approx. timing';$('#pause').hidden=false;$('#pause').textContent='▶ Play voice';$('#line').textContent='A note from Viktor'};
+ audio.onerror=()=>$('#mode').textContent='Try another audio format';
+ audio.src=URL.createObjectURL(file)
+};
+$('#buy').onclick=()=>{if(playing)stop();$('dialog').showModal()};
+$('#close').onclick=()=>$('dialog').close();
+$('#demo').onclick=()=>{$('dialog').close();end();$('#line').textContent='2 apps unlocked. 8 to come.';$('#buy').textContent='Founding access · Demo';$('#buy').disabled=true}
+</script></html>
