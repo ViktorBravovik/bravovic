@@ -85,9 +85,6 @@
 .paired-name{font:500 clamp(12px,3.5vw,16px)/1.2 var(--sans);letter-spacing:0;text-transform:none;color:var(--text);text-align:center;text-shadow:0 1px 5px #03070d,0 0 10px #03070d}
 .paired-name small{display:table;margin:4px auto 0;padding:2px 8px;border-radius:10px;color:#201505;background:#ffc568;font:700 10px/1.1 var(--sans);letter-spacing:.04em}
 @media(max-aspect-ratio:4/5){
-  #offers:not([hidden]){flex-direction:column;align-items:center;width:min(78vw,370px);gap:10px}
-  #offers #unlock{order:-1;width:100%;font-size:17px;line-height:46px}
-  #offers #free{font-size:15px;padding:0 24px;line-height:38px}
   #message.has-subheading #caption{font-size:clamp(13px,3.65vw,16px)}
 }
 @media(max-aspect-ratio:4/5){
@@ -97,10 +94,12 @@
 
 /* The two offers sit above the map, with the voice and captions above them. */
 #headline{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-#offers:not([hidden]){flex-direction:row;align-items:center;justify-content:center;gap:10px;width:max-content;max-width:calc(100vw - 24px)}
+#offers:not([hidden]){flex-direction:column;align-items:center;justify-content:center;gap:0;width:max-content;max-width:calc(100vw - 24px)}
 #offers{top:calc(var(--note-top) + var(--voice-height) + var(--caption-space) + 8px)}
-#offers #unlock{order:0;width:auto;background:transparent;color:var(--text-dim);border-color:#ffbf60b3;box-shadow:none}
+#offers #unlock{order:-1;width:auto;background:transparent;color:var(--text-dim);border-color:#ffbf60b3;box-shadow:none}
 #offers button{white-space:nowrap}
+#offers #free{padding:0 12px;border:0;border-radius:4px;line-height:36px;text-decoration:underline;text-underline-offset:4px}
+#offers #free:hover{color:var(--text);filter:none}
 #offers #unlock.is-lit{background:linear-gradient(#ffda9c,#ffb454);color:#201505;box-shadow:0 0 24px #ffb45480}
 @media(max-width:620px){
   #offers button,#offers #unlock{font-size:clamp(12px,3.5vw,16px);padding:0 clamp(10px,3vw,18px);line-height:42px}

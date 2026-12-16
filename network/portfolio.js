@@ -270,7 +270,7 @@ window.NR = window.NR || {};
   function placeHeadAnchor(){
     if(!anchorBox)anchorBox=unlockButton.getBoundingClientRect();
     tipOnScreen(camera,headScreen);
-    const sx=anchorBox.left+anchorBox.width*.5,sy=anchorBox.bottom;
+    const sx=anchorBox.left+anchorBox.width*.84,sy=anchorBox.bottom;
     onTipPlane(headAnchor,sx,sy);
     const gap=headScreen.y-sy;
     onTipPlane(bendA,headScreen.x,headScreen.y-gap*.4);
@@ -900,9 +900,7 @@ window.NR = window.NR || {};
     }
     if(revealedAt === Infinity && time > 3.4) revealHeadline(time);   // in case the impulse never arrives
     mainNodes.forEach((_, i)=>{ const x = THREE.MathUtils.clamp((time - appearAt[i]) / .8, 0, 1); appear[i] = x * x * (3 - 2 * x); });
-    headLine.material.opacity = (unlockButton.classList.contains('is-lit')?.8:.28) * appear[HEAD_FROM];
-    if(unlockButton.classList.contains('is-lit'))headLine.material.color.setHex(0xffc568);
-    else headLine.material.color.copy(NR.palette.membrane);
+    headLine.material.opacity = .10 * appear[HEAD_FROM];
     placeNames();
     const hoverNow = focusIndex===null ? hoverIndex : -1;
 
@@ -977,13 +975,15 @@ window.NR = window.NR || {};
       if(s.t>=1){ arrive(s.target,time); sparks[i]=sparks[sparks.length-1]; sparks.pop(); }
     }
     const signal=NR.palette.signal;
-    sparks.forEach((s,i)=>{
+    let visibleSparks=0;
+    sparks.forEach(s=>{
+      if(s.target.offer)return;
+      const i=visibleSparks++;
       const {a,b}=s, t=Math.max(0,s.t), glow=s.t<0?0:.55+.45*Math.sin(Math.PI*t);
-      if(s.target.offer)stem.getPoint(t,point).toArray(sparkPos,i*3);
-      else {sparkPos[i*3]=a.x+(b.x-a.x)*t; sparkPos[i*3+1]=a.y+(b.y-a.y)*t; sparkPos[i*3+2]=a.z+(b.z-a.z)*t;}
+      {sparkPos[i*3]=a.x+(b.x-a.x)*t; sparkPos[i*3+1]=a.y+(b.y-a.y)*t; sparkPos[i*3+2]=a.z+(b.z-a.z)*t;}
       sparkCol[i*3]=signal.r*glow; sparkCol[i*3+1]=signal.g*glow; sparkCol[i*3+2]=signal.b*glow;
     });
-    sparkGeo.setDrawRange(0,sparks.length);
+    sparkGeo.setDrawRange(0,visibleSparks);
     sparkGeo.attributes.position.needsUpdate=true; sparkGeo.attributes.color.needsUpdate=true;
 
     if(!perf.done && time > 4 && document.visibilityState === 'visible'){
